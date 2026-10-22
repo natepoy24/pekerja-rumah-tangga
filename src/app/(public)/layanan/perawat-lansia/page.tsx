@@ -298,9 +298,7 @@ export default async function PerawatLansiaLayananPage() {
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
                 <Button
-                  href={waHeroOrderUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="/pekerja?kategori=perawat-lansia"
                   variant="primary"
                   size="lg"
                   className="bg-[#0B4F42] hover:bg-[#00372d] text-white shadow-ambient gap-2 justify-center"

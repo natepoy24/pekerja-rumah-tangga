@@ -164,6 +164,15 @@ export default function HomeClient({ pageSetting, company }: HomeClientProps) {
 
               {/* CTAs */}
               <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto pt-2">
+                <Button
+                  href="/pekerja"
+                  variant="primary"
+                  size="lg"
+                  className="w-full sm:w-auto gap-2"
+                >
+                  <span>Cari Pekerja Sekarang</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
                 <a
                   href={`https://wa.me/${waNumber}`}
                   target="_blank"
@@ -427,17 +436,28 @@ export default function HomeClient({ pageSetting, company }: HomeClientProps) {
           <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold leading-tight">
             Temukan Tenaga Kerja Terpercaya yang Memahami Kebutuhan Rumah Anda.
           </h2>
-          <a
-            href={`https://wa.me/${waNumber}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block"
-          >
-            <Button variant="compassionate" size="lg" className="gap-2 text-base px-8 py-4">
-              <PhoneCall className="w-5 h-5" />
-              <span>Konsultasi via WhatsApp Sekarang</span>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <Button
+              href="/pekerja"
+              variant="secondary"
+              size="lg"
+              className="w-full sm:w-auto gap-2 text-base px-8 py-4 bg-white text-brand-pine hover:bg-surface-bright border-transparent shadow-ambient"
+            >
+              <span>Cari Pekerja Sekarang</span>
+              <ArrowRight className="w-5 h-5" />
             </Button>
-          </a>
+            <a
+              href={`https://wa.me/${waNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full sm:w-auto"
+            >
+              <Button variant="compassionate" size="lg" className="w-full sm:w-auto gap-2 text-base px-8 py-4">
+                <PhoneCall className="w-5 h-5" />
+                <span>Konsultasi via WhatsApp Sekarang</span>
+              </Button>
+            </a>
+          </div>
           <p className="font-sans text-xs text-white/80">
             Respon cepat saat jam kerja • Bebas konsultasi awal • Berizin resmi Kemnaker RI
           </p>

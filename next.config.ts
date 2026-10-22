@@ -3,19 +3,29 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   compress: true,
   images: {
+    // AVIF first (smallest), fallback to WebP — served to supported browsers automatically
     formats: ["image/avif", "image/webp"],
+    // Viewport breakpoints: mobile → tablet → desktop → large desktop
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    // Component-level fixed sizes (thumbnails, avatars, icons)
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    // Cache optimized images for 1 year — re-optimized only when src URL changes
     minimumCacheTTL: 31536000,
-    qualities: [50, 55, 60, 65, 75],
+    // Only allow images from known Supabase project hostnames.
+    // Wildcard "**" was removed to prevent external URLs from consuming
+    // Vercel Image Optimization quota (could be exploited or accidentally abused).
     remotePatterns: [
       {
+        // Supabase storage CDN (public bucket URLs)
         protocol: "https",
-        hostname: "**",
+        hostname: "*.supabase.co",
+        pathname: "/storage/v1/object/public/**",
       },
       {
-        protocol: "http",
-        hostname: "**",
+        // Supabase custom domain (if configured)
+        protocol: "https",
+        hostname: "*.supabase.in",
+        pathname: "/storage/v1/object/public/**",
       },
     ],
   },

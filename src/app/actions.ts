@@ -39,6 +39,44 @@ export async function requireAdminAuth() {
   return { user, supabase };
 }
 
+// CMS Activity Logger — writes to cms_activity_log via service_role (admin) client
+// Non-fatal: errors are swallowed so they never break the calling action
+async function logCmsActivity({
+  actor_id,
+  actor_email,
+  action,
+  entity,
+  record_id,
+  record_label,
+  details,
+}: {
+  actor_id: string;
+  actor_email: string;
+  action: "CREATE" | "UPDATE" | "DELETE" | "TOGGLE";
+  entity: string;
+  record_id?: string;
+  record_label?: string;
+  details?: Record<string, unknown>;
+}) {
+  try {
+    const adminClient = createAdminClient();
+    await adminClient.from("cms_activity_log").insert([
+      {
+        actor_id,
+        actor_email,
+        action,
+        entity,
+        record_id: record_id ?? null,
+        record_label: record_label ?? null,
+        details: details ?? {},
+      },
+    ]);
+  } catch (e) {
+    // Non-fatal: log to console only
+    console.warn("[cms_activity_log] Failed to write audit log:", e);
+  }
+}
+
 // Helper to upload files to Supabase Storage with strict security validation
 async function uploadFile(
   bucket: string,
@@ -247,7 +285,7 @@ export async function deleteMasterKeahlian(idOrNama: string | number) {
 
 export async function addPekerja(prevState: any, formData: FormData) {
   try {
-    const { supabase } = await requireAdminAuth();
+    const { user, supabase } = await requireAdminAuth();
 
     const nama = formData.get("nama") as string;
     const kategori = formData.get("kategori") as string;
@@ -337,6 +375,15 @@ export async function addPekerja(prevState: any, formData: FormData) {
       return { success: false, error: `Gagal menyimpan data pekerja.` };
     }
 
+    await logCmsActivity({
+      actor_id: user.id,
+      actor_email: user.email ?? "",
+      action: "CREATE",
+      entity: "pekerja",
+      record_label: nama,
+      details: { kategori, status },
+    });
+
     revalidatePath("/admin/dashboard/pekerja");
     revalidatePath("/pekerja");
     return { success: true, message: "Kandidat pekerja berhasil ditambahkan ke katalog!" };
@@ -347,7 +394,7 @@ export async function addPekerja(prevState: any, formData: FormData) {
 
 export async function updatePekerja(prevState: any, formData: FormData) {
   try {
-    const { supabase } = await requireAdminAuth();
+    const { user, supabase } = await requireAdminAuth();
 
     const id = formData.get("id");
     if (!id) return { success: false, error: "ID Pekerja tidak ditemukan." };
@@ -434,6 +481,16 @@ export async function updatePekerja(prevState: any, formData: FormData) {
       return { success: false, error: `Gagal memperbarui data pekerja.` };
     }
 
+    await logCmsActivity({
+      actor_id: user.id,
+      actor_email: user.email ?? "",
+      action: "UPDATE",
+      entity: "pekerja",
+      record_id: String(id),
+      record_label: nama,
+      details: { kategori, status },
+    });
+
     revalidatePath("/admin/dashboard/pekerja");
     revalidatePath("/pekerja");
     return { success: true, message: "Profil pekerja berhasil diperbarui!" };
@@ -443,7 +500,7 @@ export async function updatePekerja(prevState: any, formData: FormData) {
 }
 
 export async function deletePekerjaById(id: number, fotoUrl: string | null) {
-  const { supabase } = await requireAdminAuth();
+  const { user, supabase } = await requireAdminAuth();
 
   if (fotoUrl) {
     await deleteStorageFile("foto-pekerja", fotoUrl);
@@ -453,6 +510,14 @@ export async function deletePekerjaById(id: number, fotoUrl: string | null) {
   if (error) {
     throw new Error(`Gagal menghapus pekerja.`);
   }
+
+  await logCmsActivity({
+    actor_id: user.id,
+    actor_email: user.email ?? "",
+    action: "DELETE",
+    entity: "pekerja",
+    record_id: String(id),
+  });
 
   revalidatePath("/admin/dashboard/pekerja");
   revalidatePath("/pekerja");
@@ -465,7 +530,7 @@ export async function deletePekerjaById(id: number, fotoUrl: string | null) {
 
 export async function addArtikel(prevState: any, formData: FormData) {
   try {
-    const { supabase } = await requireAdminAuth();
+    const { user, supabase } = await requireAdminAuth();
 
     const judul = formData.get("judul") as string;
     const konten = formData.get("konten") as string;
@@ -530,6 +595,15 @@ export async function addArtikel(prevState: any, formData: FormData) {
       return { error: `Gagal menyimpan artikel ke sistem.` };
     }
 
+    await logCmsActivity({
+      actor_id: user.id,
+      actor_email: user.email ?? "",
+      action: "CREATE",
+      entity: "artikel",
+      record_label: judul,
+      details: { slug, status: isPublished ? "Published" : "Draft" },
+    });
+
     revalidatePath("/admin/dashboard/artikel");
     revalidatePath("/artikel");
     return { success: true };
@@ -540,7 +614,7 @@ export async function addArtikel(prevState: any, formData: FormData) {
 
 export async function updateArtikel(prevState: any, formData: FormData) {
   try {
-    const { supabase } = await requireAdminAuth();
+    const { user, supabase } = await requireAdminAuth();
 
     const id = formData.get("id");
     if (!id) return { error: "ID Artikel tidak ditemukan." };
@@ -607,6 +681,16 @@ export async function updateArtikel(prevState: any, formData: FormData) {
       return { error: `Gagal memperbarui artikel.` };
     }
 
+    await logCmsActivity({
+      actor_id: user.id,
+      actor_email: user.email ?? "",
+      action: "UPDATE",
+      entity: "artikel",
+      record_id: String(id),
+      record_label: judul,
+      details: { status: isPublished ? "Published" : "Draft" },
+    });
+
     revalidatePath("/admin/dashboard/artikel");
     revalidatePath("/artikel");
     return { success: true };
@@ -616,7 +700,7 @@ export async function updateArtikel(prevState: any, formData: FormData) {
 }
 
 export async function deleteArtikel(id: number, gambar_url: string | null) {
-  const { supabase } = await requireAdminAuth();
+  const { user, supabase } = await requireAdminAuth();
 
   if (gambar_url) {
     await deleteStorageFile("gambar-artikel", gambar_url);
@@ -626,6 +710,14 @@ export async function deleteArtikel(id: number, gambar_url: string | null) {
   if (error) {
     throw new Error(`Gagal menghapus artikel.`);
   }
+
+  await logCmsActivity({
+    actor_id: user.id,
+    actor_email: user.email ?? "",
+    action: "DELETE",
+    entity: "artikel",
+    record_id: String(id),
+  });
 
   revalidatePath("/admin/dashboard/artikel");
   revalidatePath("/artikel");
@@ -650,7 +742,7 @@ export async function incrementViews(slug: string) {
 
 export async function updateSiteSetting(settingId: string, formData: FormData) {
   try {
-    await requireAdminAuth();
+    const { user } = await requireAdminAuth();
     const supabase = createAdminClient();
 
     // 1. Get current setting or default
@@ -728,7 +820,17 @@ export async function updateSiteSetting(settingId: string, formData: FormData) {
       return { error: `Gagal menyimpan pengaturan: ${upsertError.message}` };
     }
 
-    // 5. Revalidate cache
+    // 5. Log CMS activity
+    await logCmsActivity({
+      actor_id: user.id,
+      actor_email: user.email ?? "",
+      action: "UPDATE",
+      entity: "site_settings",
+      record_id: settingId,
+      record_label: settingId.replace(/_/g, " "),
+    });
+
+    // 6. Revalidate cache
     revalidatePath("/", "layout");
     revalidatePath("/admin/dashboard/pengaturan");
     revalidatePath("/layanan", "layout");
@@ -792,7 +894,7 @@ function parseArrayInput(input: string | null | undefined): string[] {
 
 export async function createJobAction(formData: FormData) {
   try {
-    await requireAdminAuth();
+    const { user } = await requireAdminAuth();
     const supabase = createAdminClient();
 
     const title = (formData.get("title") as string)?.trim();
@@ -846,6 +948,16 @@ export async function createJobAction(formData: FormData) {
       return { error: `Gagal menambah lowongan kerja.` };
     }
 
+    await logCmsActivity({
+      actor_id: user.id,
+      actor_email: user.email ?? "",
+      action: "CREATE",
+      entity: "jobs",
+      record_id: data.id,
+      record_label: title,
+      details: { category, is_active },
+    });
+
     revalidatePath("/lowongan-kerja");
     revalidatePath("/admin/dashboard/lowongan");
     return { success: true, job: data };
@@ -857,7 +969,7 @@ export async function createJobAction(formData: FormData) {
 
 export async function updateJobAction(id: string, formData: FormData) {
   try {
-    await requireAdminAuth();
+    const { user } = await requireAdminAuth();
     const supabase = createAdminClient();
 
     const title = (formData.get("title") as string)?.trim();
@@ -908,6 +1020,16 @@ export async function updateJobAction(id: string, formData: FormData) {
       return { error: `Gagal memperbarui lowongan kerja.` };
     }
 
+    await logCmsActivity({
+      actor_id: user.id,
+      actor_email: user.email ?? "",
+      action: "UPDATE",
+      entity: "jobs",
+      record_id: id,
+      record_label: title,
+      details: { category, is_active },
+    });
+
     revalidatePath("/lowongan-kerja");
     revalidatePath(`/lowongan-kerja/${slug}`);
     revalidatePath("/admin/dashboard/lowongan");
@@ -920,13 +1042,21 @@ export async function updateJobAction(id: string, formData: FormData) {
 
 export async function deleteJobAction(id: string) {
   try {
-    await requireAdminAuth();
+    const { user } = await requireAdminAuth();
     const supabase = createAdminClient();
     const { error } = await supabase.from("jobs").delete().eq("id", id);
 
     if (error) {
       return { error: `Gagal menghapus lowongan.` };
     }
+
+    await logCmsActivity({
+      actor_id: user.id,
+      actor_email: user.email ?? "",
+      action: "DELETE",
+      entity: "jobs",
+      record_id: id,
+    });
 
     revalidatePath("/lowongan-kerja");
     revalidatePath("/admin/dashboard/lowongan");
@@ -938,7 +1068,7 @@ export async function deleteJobAction(id: string) {
 
 export async function toggleJobActiveAction(id: string, currentState: boolean) {
   try {
-    await requireAdminAuth();
+    const { user } = await requireAdminAuth();
     const supabase = createAdminClient();
     const { error } = await supabase
       .from("jobs")
@@ -948,6 +1078,15 @@ export async function toggleJobActiveAction(id: string, currentState: boolean) {
     if (error) {
       return { error: `Gagal mengubah status lowongan.` };
     }
+
+    await logCmsActivity({
+      actor_id: user.id,
+      actor_email: user.email ?? "",
+      action: "TOGGLE",
+      entity: "jobs",
+      record_id: id,
+      details: { is_active: !currentState },
+    });
 
     revalidatePath("/lowongan-kerja");
     revalidatePath("/admin/dashboard/lowongan");

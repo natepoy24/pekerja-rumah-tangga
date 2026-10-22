@@ -67,6 +67,7 @@ export function Navbar({ company }: NavbarProps) {
               alt={`Logo ${companyName}`}
               width={48}
               height={48}
+              priority
               className="w-9 h-9 sm:w-11 sm:h-11 object-contain group-hover:scale-105 transition-transform rounded-md shrink-0"
             />
             <div className="flex flex-col min-w-0">

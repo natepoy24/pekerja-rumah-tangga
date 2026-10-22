@@ -179,9 +179,7 @@ export default async function ArtLayananPage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 pt-2">
               <Button
-                href={`https://wa.me/${waNumber}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/pekerja?kategori=asisten-rumah-tangga"
                 variant="primary"
                 size="lg"
                 className="w-full sm:w-auto gap-2"

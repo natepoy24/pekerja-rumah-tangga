@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import PekerjaCard, { type PekerjaProps } from "@/components/PekerjaApp/PekerjaCard";
 import { Search, Filter, RefreshCw } from "lucide-react";
 
@@ -13,6 +13,20 @@ const CATEGORIES = [
   "Tukang Kebun",
 ];
 
+function normalizeCategory(cat?: string): string {
+  if (!cat) return "Semua";
+  const decoded = decodeURIComponent(cat).trim();
+  const lower = decoded.toLowerCase().replace(/[-_]/g, " ");
+  if (lower === "art" || lower.includes("asisten")) return "Asisten Rumah Tangga";
+  if (lower.includes("baby") || lower.includes("sitter") || lower.includes("nanny")) return "Baby Sitter";
+  if (lower.includes("lansia") || lower.includes("perawat")) return "Perawat Lansia";
+  if (lower.includes("supir") || lower.includes("driver")) return "Supir";
+  if (lower.includes("kebun")) return "Tukang Kebun";
+
+  const found = CATEGORIES.find((c) => c.toLowerCase() === lower);
+  return found || decoded;
+}
+
 export default function PekerjaCatalogClient({
   initialWorkers,
   initialCategory,
@@ -22,21 +36,37 @@ export default function PekerjaCatalogClient({
   initialCategory: string;
   initialSearch: string;
 }) {
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [selectedCategory, setSelectedCategory] = useState(() => normalizeCategory(initialCategory));
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [selectedStatus, setSelectedStatus] = useState("Semua");
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 9;
 
+  useEffect(() => {
+    setSelectedCategory(normalizeCategory(initialCategory));
+    setCurrentPage(1);
+  }, [initialCategory]);
+
+  useEffect(() => {
+    setSearchQuery(initialSearch);
+    setCurrentPage(1);
+  }, [initialSearch]);
+
   const filteredWorkers = useMemo(() => {
     return initialWorkers.filter((worker) => {
       // Filter Category
       if (selectedCategory !== "Semua") {
+        const normSelected = normalizeCategory(selectedCategory);
+        const normWorker = normalizeCategory(worker.kategori);
+
         const matchesCategory =
+          normWorker === normSelected ||
           worker.kategori?.toLowerCase() === selectedCategory.toLowerCase() ||
-          (selectedCategory === "Baby Sitter" && worker.kategori?.toLowerCase().includes("baby")) ||
-          (selectedCategory === "Perawat Lansia" && worker.kategori?.toLowerCase().includes("lansia")) ||
-          (selectedCategory === "Asisten Rumah Tangga" && worker.kategori?.toLowerCase().includes("asisten"));
+          (normSelected === "Baby Sitter" && worker.kategori?.toLowerCase().includes("baby")) ||
+          (normSelected === "Perawat Lansia" && worker.kategori?.toLowerCase().includes("lansia")) ||
+          (normSelected === "Asisten Rumah Tangga" &&
+            (worker.kategori?.toLowerCase().includes("asisten") ||
+             worker.kategori?.toLowerCase() === "art"));
         if (!matchesCategory) return false;
       }
 
