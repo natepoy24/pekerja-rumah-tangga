@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, Home, Users, MessageSquare, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, normalizeWhatsAppNumber } from "@/lib/siteConfig";
 import { getCompanyIdentity } from "@/lib/settings";
+import { buildPageTitle } from "@/lib/seo/metadata";
 
 export const revalidate = 86400;
 
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
 
   return {
-    title: `Terima Kasih | ${companyName}`,
+    title: buildPageTitle("Terima Kasih"),
     description: `Permintaan konsultasi Anda telah berhasil kami terima. Tim konsultan ${companyName} akan segera menghubungi Anda.`,
     robots: {
       index: false,
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TerimaKasihPage() {
   const company = await getCompanyIdentity();
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
-  const waNumber = company?.nomor_whatsapp || SITE_CONFIG.whatsappPrimary;
+  const waNumber = normalizeWhatsAppNumber(company?.nomor_whatsapp || SITE_CONFIG.whatsappPrimary);
 
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-6 py-16 bg-[#FAF9F5]">

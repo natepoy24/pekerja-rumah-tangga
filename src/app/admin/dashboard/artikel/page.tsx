@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import DeleteArtikelButton from "@/components/ArtikelApp/DeleteArtikelButton";
 import { Edit, Eye, FilePlus, FileText } from "lucide-react";
+import { FALLBACK_ARTICLE_IMAGE } from "@/lib/siteConfig";
 
 export const revalidate = 0;
 
@@ -112,7 +113,7 @@ export default async function ArtikelDashboardPage() {
                         <td className="px-6 py-4 max-w-md">
                           <div className="flex items-center gap-4">
                             <img
-                              src={article.gambar_url || "/Image/placeholder.png"}
+                              src={article.gambar_url || FALLBACK_ARTICLE_IMAGE}
                               alt={article.judul}
                               className="w-16 h-12 rounded-lg object-cover border border-outline-variant/30 shrink-0"
                             />

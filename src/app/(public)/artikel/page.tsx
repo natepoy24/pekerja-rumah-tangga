@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { createPublicClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import Image from "next/image";
-import { Calendar, Eye, Tag, BookOpen, ArrowRight } from "lucide-react";
+import { Calendar, Eye, BookOpen, ArrowRight } from "lucide-react";
 import { getPageSetting, getCompanyIdentity } from "@/lib/settings";
+import { getPublishedArtikelList } from "@/lib/artikel";
 import dynamic from "next/dynamic";
 import JsonLd from "@/components/seo/JsonLd";
 import { generateCollectionPageSchema, generateBreadcrumbSchema } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, FALLBACK_ARTICLE_IMAGE, resolveAbsoluteUrl } from "@/lib/siteConfig";
+import { buildPageTitle, buildMetaDescription, parseKeywords, resolveRenderedTitle } from "@/lib/seo/metadata";
 
 const FaqSection = dynamic(() => import("@/components/common/FaqSection"), {
   loading: () => <div className="h-64 animate-pulse bg-surface-container rounded-2xl" />,
@@ -21,43 +22,41 @@ export async function generateMetadata(): Promise<Metadata> {
     getCompanyIdentity(),
   ]);
 
-  const title = setting.meta_title || `Artikel & Edukasi Rumah Tangga | ${company.nama_perusahaan || SITE_CONFIG.name}`;
-  const description = setting.meta_description || "Panduan memilih ART, tips pengasuhan anak balita, dan edukasi perawatan lansia.";
-  const ogImage = setting.og_image || "/asisten-rumah-tangga.webp";
+  const rawTitle = setting.meta_title || "Artikel & Panduan Pekerja Rumah Tangga";
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    setting.meta_description,
+    "Panduan memilih ART, tips pengasuhan anak balita, dan edukasi perawatan lansia resmi berizin Disnaker."
+  );
+  const ogImage = resolveAbsoluteUrl(setting.og_image, FALLBACK_ARTICLE_IMAGE);
   const canonicalUrl = `${SITE_CONFIG.url}/artikel`;
 
   return {
     title,
     description,
-    keywords: setting.keywords ? setting.keywords.split(",").map((k) => k.trim()) : undefined,
+    keywords: parseKeywords(setting.keywords),
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url: canonicalUrl,
       siteName: company.nama_perusahaan || SITE_CONFIG.name,
       locale: "id_ID",
       type: "website",
-      images: [{ url: ogImage, alt: title }],
+      images: [{ url: ogImage, alt: ogTitle }],
     },
   };
 }
 
 export default async function ArtikelPublicPage() {
-  const supabase = createPublicClient();
-  const [pageSetting, company, articlesRes] = await Promise.all([
+  const [pageSetting, company, articles] = await Promise.all([
     getPageSetting("page_artikel"),
     getCompanyIdentity(),
-    supabase
-      .from("artikel")
-      .select("*")
-      .eq("kategori", true)
-      .order("created_at", { ascending: false }),
+    getPublishedArtikelList(),
   ]);
-
-  const articles = articlesRes.data || [];
 
   const featuredArticle = articles[0];
   const regularArticles = articles.slice(1);
@@ -73,7 +72,7 @@ export default async function ArtikelPublicPage() {
   ]);
 
   return (
-    <main className="min-h-screen bg-[#FAFAF7] font-sans pb-20 pt-28">
+    <div className="min-h-screen bg-[#FAFAF7] font-sans pb-20 pt-28">
       <JsonLd schema={[collectionSchema, breadcrumbSchema]} />
       <div className="max-w-container mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
 
@@ -95,8 +94,8 @@ export default async function ArtikelPublicPage() {
           <div className="bg-white rounded-3xl border border-[#D5E8D0] shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 md:p-8 hover:shadow-md transition-shadow">
             <div className="lg:col-span-7 relative aspect-[16/10] rounded-2xl overflow-hidden bg-surface-container-low">
               <Image
-                src={featuredArticle.gambar_url || "/Image/placeholder.png"}
-                alt={featuredArticle.judul}
+                src={featuredArticle.gambar_url || FALLBACK_ARTICLE_IMAGE}
+                alt={featuredArticle.alt_gambar || featuredArticle.judul}
                 fill
                 sizes="(max-width: 1024px) 100vw, 60vw"
                 quality={60}
@@ -118,7 +117,7 @@ export default async function ArtikelPublicPage() {
                 <div className="flex items-center gap-4 text-xs text-on-surface-variant/80">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-[#0B4F42]" />
-                    {new Date(featuredArticle.published_at || featuredArticle.created_at).toLocaleDateString("id-ID", {
+                    {new Date(featuredArticle.published_at || featuredArticle.created_at || new Date()).toLocaleDateString("id-ID", {
                       day: "numeric",
                       month: "long",
                       year: "numeric",
@@ -154,8 +153,8 @@ export default async function ArtikelPublicPage() {
                 >
                   <div className="relative w-full aspect-[16/10] bg-surface-container-low overflow-hidden">
                     <Image
-                      src={article.gambar_url || "/Image/placeholder.png"}
-                      alt={article.judul}
+                      src={article.gambar_url || FALLBACK_ARTICLE_IMAGE}
+                      alt={article.alt_gambar || article.judul}
                       fill
                       sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       quality={60}
@@ -168,7 +167,7 @@ export default async function ArtikelPublicPage() {
                       <div className="flex items-center gap-3 text-xs text-on-surface-variant/80 mb-2">
                         <span className="flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5 text-[#0B4F42]" />
-                          {new Date(article.published_at || article.created_at).toLocaleDateString("id-ID", {
+                          {new Date(article.published_at || article.created_at || new Date()).toLocaleDateString("id-ID", {
                             day: "numeric",
                             month: "short",
                             year: "numeric",
@@ -180,35 +179,34 @@ export default async function ArtikelPublicPage() {
                         </span>
                       </div>
 
-                      <h4 className="font-serif text-xl font-bold text-[#14201D] group-hover:text-[#0B4F42] transition-colors line-clamp-2">
+                      <h4 className="font-serif text-xl font-bold text-[#14201D] group-hover:text-[#0B4F42] transition-colors line-clamp-2 mb-2">
                         <Link href={`/artikel/${article.slug}`}>{article.judul}</Link>
                       </h4>
                     </div>
 
                     <Link
                       href={`/artikel/${article.slug}`}
-                      className="text-xs font-semibold text-[#0B4F42] hover:text-[#9E232A] transition-colors inline-flex items-center gap-1"
+                      className="text-xs font-bold text-[#0B4F42] flex items-center gap-1 group-hover:text-[#9E232A] transition-colors pt-2 border-t border-outline-variant/20"
                     >
                       <span>Baca Artikel</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                     </Link>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-        ) : !featuredArticle ? (
-          <div className="bg-white rounded-3xl p-12 text-center border border-[#D5E8D0] shadow-sm space-y-3">
-            <h3 className="font-serif text-2xl font-bold text-[#14201D]">Belum Ada Artikel Diterbitkan</h3>
-            <p className="text-sm text-on-surface-variant max-w-md mx-auto">
-              Artikel edukasi dan panduan terbaru akan segera diunggah oleh tim kami. Silakan kembali lagi nanti.
-            </p>
-          </div>
-        ) : null}
+        ) : (
+          !featuredArticle && (
+            <div className="bg-white rounded-3xl p-12 text-center border border-[#D5E8D0] text-on-surface-variant">
+              Belum ada artikel yang dipublikasikan.
+            </div>
+          )
+        )}
 
         {/* FAQ Section (CMS Driven) */}
         <FaqSection items={pageSetting?.faqs} whatsappNumber={company.nomor_whatsapp} companyName={company.nama_perusahaan} />
       </div>
-    </main>
+    </div>
   );
 }

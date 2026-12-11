@@ -105,9 +105,10 @@ export default function SeoMetadataForm({
 
   const getTitleStatus = () => {
     if (metaTitleLength === 0) return { text: "Kosong (menggunakan judul utama)", color: "text-slate-400" };
-    if (metaTitleLength < 40) return { text: `${metaTitleLength}/60 karakter (terlalu pendek)`, color: "text-amber-600" };
-    if (metaTitleLength <= 65) return { text: `${metaTitleLength}/60 karakter (panjang ideal)`, color: "text-emerald-600" };
-    return { text: `${metaTitleLength}/60 karakter (terlalu panjang, mungkin terpotong)`, color: "text-rose-600" };
+    if (metaTitleLength < 25) return { text: `${metaTitleLength}/45 karakter sebelum suffix (terlalu pendek)`, color: "text-amber-600" };
+    if (metaTitleLength <= 45) return { text: `${metaTitleLength}/45 karakter (ideal dengan suffix \" | Jasa Mandiri\")`, color: "text-emerald-600" };
+    if (metaTitleLength <= 60) return { text: `${metaTitleLength}/60 karakter (tampil utuh tanpa suffix otomatis)`, color: "text-emerald-600" };
+    return { text: `${metaTitleLength}/60 karakter (terlalu panjang, dipotong otomatis)`, color: "text-rose-600" };
   };
 
   const getDescStatus = () => {
@@ -134,12 +135,18 @@ export default function SeoMetadataForm({
       setIsSlugManuallyEdited(true);
     }
 
-    // 2. Meta Title
+    // 2. Meta Title (jangan tambahkan suffix brand; template layout menambahkannya otomatis jika <= 45 karakter)
     if (titleValue) {
-      if (titleValue.length <= 48) {
-        setMetaTitle(`${titleValue} | ${SITE_CONFIG.shortName || SITE_CONFIG.name}`);
+      const cleanedTitle = titleValue
+        .replace(/\s*[\|\-–—]\s*(?:PT\s+)?Jasa\s+Mandiri(?:\s+Agency)?\s*$/i, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (cleanedTitle.length <= 45) {
+        setMetaTitle(cleanedTitle);
       } else {
-        setMetaTitle(titleValue.slice(0, 60).trim());
+        const sliced = cleanedTitle.slice(0, 60).trim();
+        const lastSpace = sliced.lastIndexOf(" ");
+        setMetaTitle(lastSpace > 36 ? sliced.slice(0, lastSpace).trim() : sliced);
       }
     }
 
@@ -295,7 +302,14 @@ export default function SeoMetadataForm({
               </div>
             </div>
             <h4 className="text-base sm:text-lg font-medium text-[#1a0dab] hover:underline cursor-pointer leading-snug truncate">
-              {currentEffectiveTitle}
+              {(() => {
+                const stripped = currentEffectiveTitle
+                  .replace(/\s*[\|\-–—]\s*(?:PT\s+)?Jasa\s+Mandiri(?:\s+Agency)?\s*$/i, "")
+                  .trim();
+                return stripped.length <= 45
+                  ? `${stripped} | ${SITE_CONFIG.shortName}`
+                  : stripped.slice(0, 60).trim();
+              })()}
             </h4>
             <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
               {currentEffectiveDesc}

@@ -1,6 +1,6 @@
 export default function PekerjaDetailLoading() {
   return (
-    <main className="min-h-screen bg-[#FAFAF7] font-sans pt-28 pb-20">
+    <div className="min-h-screen bg-[#FAFAF7] font-sans pt-28 pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 animate-pulse">
         {/* Back Link Skeleton */}
         <div className="h-4 w-44 bg-[#EBF4E7] rounded-full" />
@@ -53,6 +53,6 @@ export default function PekerjaDetailLoading() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

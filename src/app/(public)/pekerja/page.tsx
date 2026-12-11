@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { createPublicClient } from "@/lib/supabase/server";
 import PekerjaCatalogClient from "./PekerjaCatalogClient";
 import { getPageSetting, getCompanyIdentity } from "@/lib/settings";
+import { getAllPekerja } from "@/lib/pekerja";
 import dynamic from "next/dynamic";
 import JsonLd from "@/components/seo/JsonLd";
 import { generateCollectionPageSchema, generateBreadcrumbSchema } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, resolveAbsoluteUrl } from "@/lib/siteConfig";
+import { buildPageTitle, buildMetaDescription, parseKeywords, resolveRenderedTitle } from "@/lib/seo/metadata";
 
 const FaqSection = dynamic(() => import("@/components/common/FaqSection"), {
   loading: () => <div className="h-64 animate-pulse bg-surface-container rounded-2xl" />,
@@ -13,32 +14,60 @@ const FaqSection = dynamic(() => import("@/components/common/FaqSection"), {
 
 export const revalidate = 3600;
 
-export async function generateMetadata(): Promise<Metadata> {
+const KATEGORI_LABEL_MAP: Record<string, string> = {
+  "asisten-rumah-tangga": "Asisten Rumah Tangga (ART)",
+  art: "Asisten Rumah Tangga (ART)",
+  "baby-sitter": "Baby Sitter & Pengasuh Anak",
+  "perawat-lansia": "Perawat & Pendamping Lansia",
+};
+
+function resolveCategoryDisplay(rawKat?: string): string | null {
+  if (!rawKat) return null;
+  const slug = rawKat.toLowerCase().trim().replace(/\s+/g, "-");
+  return KATEGORI_LABEL_MAP[slug] || rawKat;
+}
+
+export async function generateMetadata(props: {
+  searchParams: Promise<{ kategori?: string; q?: string }>;
+}): Promise<Metadata> {
+  const { kategori, q } = await props.searchParams;
   const [setting, company] = await Promise.all([
     getPageSetting("page_pekerja"),
     getCompanyIdentity(),
   ]);
 
-  const title = setting.meta_title || `Katalog Pekerja Rumah Tangga Resmi & Terverifikasi | ${company.nama_perusahaan || SITE_CONFIG.name}`;
-  const description = setting.meta_description || "Cari dan pilih profil Asisten Rumah Tangga, Baby Sitter, dan Perawat Lansia siap kerja.";
-  const ogImage = setting.og_image || "/asisten-rumah-tangga.webp";
+  const activeCategory = resolveCategoryDisplay(kategori);
+  const rawTitle = activeCategory
+    ? `Katalog ${activeCategory} Siap Kerja`
+    : setting.meta_title || "Katalog Pekerja Rumah Tangga Terverifikasi";
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    activeCategory
+      ? `Daftar kandidat ${activeCategory} resmi berizin Disnaker. Telah lulus verifikasi KTP, cek kesehatan medis, dan siap wawancara.`
+      : setting.meta_description,
+    "Penyalur resmi berizin Disnaker. Seluruh kandidat terverifikasi KTP, latar belakang bersih, serta lolos cek kesehatan berkala."
+  );
+  const ogImage = resolveAbsoluteUrl(setting.og_image, "/asisten-rumah-tangga.webp");
   const canonicalUrl = `${SITE_CONFIG.url}/pekerja`;
+  const hasQueryFilter = Boolean(kategori || q);
 
   return {
     title,
     description,
-    keywords: setting.keywords ? setting.keywords.split(",").map((k) => k.trim()) : undefined,
+    keywords: parseKeywords(setting.keywords),
     alternates: {
       canonical: canonicalUrl,
     },
+    robots: hasQueryFilter ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url: canonicalUrl,
       siteName: company.nama_perusahaan || SITE_CONFIG.name,
       locale: "id_ID",
       type: "website",
-      images: [{ url: ogImage, alt: title }],
+      images: [{ url: ogImage, alt: ogTitle }],
     },
   };
 }
@@ -47,14 +76,16 @@ export default async function PekerjaPublicPage(props: {
   searchParams: Promise<{ kategori?: string; q?: string }>;
 }) {
   const { kategori, q } = await props.searchParams;
-  const supabase = createPublicClient();
-  const [pageSetting, company, workersRes] = await Promise.all([
+  const [pageSetting, company, workers] = await Promise.all([
     getPageSetting("page_pekerja"),
     getCompanyIdentity(),
-    supabase.from("pekerja").select("*").order("created_at", { ascending: false }),
+    getAllPekerja(),
   ]);
 
-  const workers = workersRes.data || [];
+  const activeCategory = resolveCategoryDisplay(kategori);
+  const heroHeading = activeCategory
+    ? `Kandidat ${activeCategory} Terverifikasi`
+    : pageSetting.hero_title || "Temukan Asisten Rumah Tangga & Perawat Profesional";
 
   const collectionSchema = generateCollectionPageSchema(
     "Katalog Pekerja Rumah Tangga Terverifikasi",
@@ -67,7 +98,7 @@ export default async function PekerjaPublicPage(props: {
   ]);
 
   return (
-    <main className="min-h-screen bg-[#FAFAF7] font-sans pb-20 pt-28">
+    <div className="min-h-screen bg-[#FAFAF7] font-sans pb-20 pt-28">
       <JsonLd schema={[collectionSchema, breadcrumbSchema]} />
       <div className="max-w-container mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Header Hero */}
@@ -76,7 +107,7 @@ export default async function PekerjaPublicPage(props: {
             Katalog Pekerja Terverifikasi
           </span>
           <h1 className="font-serif text-4xl sm:text-5xl font-bold text-[#14201D] leading-tight">
-            {pageSetting.hero_title || "Temukan Asisten Rumah Tangga & Perawat Profesional"}
+            {heroHeading}
           </h1>
           <p className="text-on-surface-variant text-base sm:text-lg leading-relaxed">
             {pageSetting.hero_subtitle || "Penyalur resmi berizin Disnaker. Seluruh kandidat telah terverifikasi KTP, latar belakang, serta cek kesehatan berkala."}
@@ -89,7 +120,6 @@ export default async function PekerjaPublicPage(props: {
         {/* FAQ Section (CMS Driven) */}
         <FaqSection items={pageSetting?.faqs} whatsappNumber={company.nomor_whatsapp} companyName={company.nama_perusahaan} />
       </div>
-    </main>
+    </div>
   );
 }
-

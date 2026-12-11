@@ -210,6 +210,14 @@ export default function PekerjaCatalogClient({
       {/* Grid Workers */}
       {filteredWorkers.length > 0 ? (
         <>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#14201D]">
+              Daftar Kandidat Terverifikasi
+            </h2>
+            <p className="text-xs font-medium text-[#404945]">
+              Menampilkan {paginatedWorkers.length} dari {filteredWorkers.length} profil kandidat
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {paginatedWorkers.map((worker) => (
               <PekerjaCard key={worker.id} pekerja={worker} />

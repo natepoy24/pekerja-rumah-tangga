@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { createPublicClient } from "@/lib/supabase/server";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import {
   MapPin,
@@ -17,31 +16,54 @@ import {
 import { Button } from "@/components/ui/Button";
 import JsonLd from "@/components/seo/JsonLd";
 import { generateProfileSchema, generateBreadcrumbSchema } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, FALLBACK_WORKER_IMAGE, normalizeWhatsAppNumber, resolveAbsoluteUrl } from "@/lib/siteConfig";
+import { getPekerjaBySlug, getPekerjaStaticParams, toKategoriSlug } from "@/lib/pekerja";
+import { buildPageTitle, buildMetaDescription, resolveRenderedTitle } from "@/lib/seo/metadata";
 
 import PekerjaProfilePhoto from "@/components/PekerjaApp/PekerjaProfilePhoto";
 
 export const revalidate = 3600;
 
+export async function generateStaticParams() {
+  return getPekerjaStaticParams();
+}
+
 interface PageProps {
   params: Promise<{ kategori: string; slug: string }>;
 }
 
+const KATEGORI_SHORT: Record<string, string> = {
+  "asisten rumah tangga": "ART",
+  "baby sitter": "Baby Sitter",
+  "perawat lansia": "Perawat Lansia",
+};
+
+function shortenCategory(kat?: string): string {
+  const clean = (kat || "PRT").trim();
+  return KATEGORI_SHORT[clean.toLowerCase()] || clean;
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { kategori, slug } = await params;
-  const supabase = createPublicClient();
-  const { data: pekerja } = await supabase.from("pekerja").select("*").eq("slug", slug).single();
+  const { slug } = await params;
+  const pekerja = await getPekerjaBySlug(slug);
 
   if (!pekerja) {
     return {
-      title: `Profil Pekerja Tidak Ditemukan | ${SITE_CONFIG.name}`,
+      title: buildPageTitle("Profil Pekerja Tidak Ditemukan"),
+      robots: { index: false, follow: false },
     };
   }
 
-  const title = `Profil ${pekerja.nama} - ${pekerja.kategori} Berpengalaman ${pekerja.pengalaman || 0} Tahun | ${SITE_CONFIG.name}`;
-  const description = pekerja.deskripsi || `Sewa kandidat ${pekerja.nama}, ${pekerja.kategori} terverifikasi resmi Disnaker asal ${pekerja.lokasi || "Jawa"}. Hasil cek medis & latar belakang aman.`;
-  const ogImage = pekerja.fotoUrl || pekerja.foto_url || SITE_CONFIG.logo;
-  const canonicalUrl = `${SITE_CONFIG.url}/pekerja/${kategori}/${pekerja.slug}`;
+  const canonicalCategory = toKategoriSlug(pekerja.kategori);
+  const rawTitle = `${pekerja.nama} — ${shortenCategory(pekerja.kategori)} (${pekerja.pengalaman || 0} Thn)`;
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    pekerja.deskripsi,
+    `Profil ${pekerja.nama}, ${pekerja.kategori} berpengalaman ${pekerja.pengalaman || 0} tahun asal ${pekerja.lokasi || "Jawa"}. Terverifikasi KTP & cek medis Disnaker.`
+  );
+  const ogImage = resolveAbsoluteUrl(pekerja.fotoUrl || pekerja.foto_url, FALLBACK_WORKER_IMAGE);
+  const canonicalUrl = `${SITE_CONFIG.url}/pekerja/${canonicalCategory}/${pekerja.slug}`;
 
   return {
     title,
@@ -57,33 +79,32 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url: canonicalUrl,
       siteName: SITE_CONFIG.name,
       locale: "id_ID",
       type: "profile",
-      images: [{ url: ogImage, alt: title }],
+      images: [{ url: ogImage, alt: ogTitle }],
     },
   };
 }
 
 export default async function PekerjaDetailPage(props: PageProps) {
   const { kategori, slug } = await props.params;
-  const supabase = createPublicClient();
+  const pekerja = await getPekerjaBySlug(slug);
 
-  const { data: pekerja, error } = await supabase
-    .from("pekerja")
-    .select("*")
-    .eq("slug", slug)
-    .single();
-
-  if (error || !pekerja) {
+  if (!pekerja) {
     notFound();
   }
 
-  const waNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || SITE_CONFIG.whatsappPrimary;
-  const displayFoto = pekerja.fotoUrl || pekerja.foto_url || "/Image/placeholder.png";
+  const canonicalCategory = toKategoriSlug(pekerja.kategori);
+  if (kategori !== canonicalCategory) {
+    permanentRedirect(`/pekerja/${canonicalCategory}/${pekerja.slug}`);
+  }
+
+  const waNumber = normalizeWhatsAppNumber(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || SITE_CONFIG.whatsappPrimary);
+  const displayFoto = pekerja.fotoUrl || pekerja.foto_url || FALLBACK_WORKER_IMAGE;
 
   const profileSchema = generateProfileSchema({
     nama: pekerja.nama,
@@ -122,8 +143,47 @@ export default async function PekerjaDetailPage(props: PageProps) {
     ? (pekerja.bahasa_asing as string).split(",").map((b) => b.trim()).filter(Boolean)
     : [];
 
+  const serviceGuideByCategory: Record<
+    string,
+    { title: string; summary: string; duties: string[] }
+  > = {
+    art: {
+      title: "Asisten Rumah Tangga (ART)",
+      summary: `${pekerja.nama} siap membantu pengelolaan kebersihan dan operasional harian rumah tangga dengan standar etika kerja LPK ${SITE_CONFIG.name}.`,
+      duties: [
+        "Menjaga kebersihan menyeluruh area hunian, kamar tidur, dapur, dan kamar mandi.",
+        "Menangani pencucian pakaian harian, penyetrikaan rapi, dan penataan lemari keluarga.",
+        "Menyiapkan menu masakan rumahan higienis sesuai selera dan jadwal keluarga.",
+        "Berbelanja bahan kebutuhan pokok harian secara jujur dan tertib pencatatan.",
+      ],
+    },
+    "baby-sitter": {
+      title: "Baby Sitter & Pengasuh Anak",
+      summary: `${pekerja.nama} mendampingi tumbuh kembang buah hati dengan perhatian penuh, protokol higienitas ketat, dan ketelatenan sesuai pelatihan ${SITE_CONFIG.name}.`,
+      duties: [
+        "Memandikan bayi/anak, mengganti popok, serta merawat kebersihan kulit dan pakaian anak.",
+        "Mensterilkan botol susu, perlengkapan makan, dan menyiapkan MPASI bergizi.",
+        "Mengatur rutinitas tidur siang/malam dan jadwal makan anak secara terstruktur.",
+        "Melakukan stimulasi sensorik, motorik, serta pengawasan bermain aktif yang aman.",
+      ],
+    },
+    "perawat-lansia": {
+      title: "Perawat & Pendamping Lansia",
+      summary: `${pekerja.nama} hadir mendampingi orang tua/lansia dengan kesabaran, ketelitian jadwal perawatan harian, serta penghormatan penuh terhadap kenyamanan keluarga.`,
+      duties: [
+        "Membantu kebutuhan kebersihan diri, mandi aman, dan kerapian pakaian lansia.",
+        "Mendampingi mobilitas harian (berjalan, kursi roda) untuk mengurangi risiko jatuh.",
+        "Mengingatkan jadwal makan bernutrisi serta waktu minum obat sesuai resep dokter.",
+        "Menjadi teman bicara yang penuh empati serta memantau kondisi harian lansia untuk keluarga.",
+      ],
+    },
+  };
+
+  const activeGuide =
+    serviceGuideByCategory[canonicalCategory] || serviceGuideByCategory.art;
+
   return (
-    <main className="min-h-screen bg-[#FAFAF7] font-sans pb-20 pt-28">
+    <div className="min-h-screen bg-[#FAFAF7] font-sans pb-20 pt-28">
       <JsonLd schema={[profileSchema, breadcrumbSchema]} />
 
       <div className="max-w-container mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -148,20 +208,20 @@ export default async function PekerjaDetailPage(props: PageProps) {
 
             {/* Quick Verification Chips */}
             <div className="w-full bg-[#EBF4E7] p-4 rounded-2xl border border-[#D5E8D0] space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#3E7B28] block mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#1F5312] block mb-1">
                 Status Verifikasi Legalitas
               </span>
-              <div className="flex flex-wrap gap-2 text-xs text-[#3E7B28] font-medium">
+              <div className="flex flex-wrap gap-2 text-xs text-[#1F5312] font-medium">
                 <span className="flex items-center gap-1.5 bg-white px-3 py-1 rounded-lg border border-[#D5E8D0]">
-                  <CheckCircle2 className="w-4 h-4 text-[#3E7B28]" />
-                  KTP & Identitas Valid
+                  <CheckCircle2 className="w-4 h-4 text-[#1F5312]" aria-hidden="true" />
+                  KTP &amp; Identitas Valid
                 </span>
                 <span className="flex items-center gap-1.5 bg-white px-3 py-1 rounded-lg border border-[#D5E8D0]">
-                  <CheckCircle2 className="w-4 h-4 text-[#3E7B28]" />
+                  <CheckCircle2 className="w-4 h-4 text-[#1F5312]" aria-hidden="true" />
                   Cek Bebas Catatan Kriminal
                 </span>
                 <span className="flex items-center gap-1.5 bg-white px-3 py-1 rounded-lg border border-[#D5E8D0]">
-                  <CheckCircle2 className="w-4 h-4 text-[#3E7B28]" />
+                  <CheckCircle2 className="w-4 h-4 text-[#1F5312]" aria-hidden="true" />
                   Hasil Tes Kesehatan Bebas Penyakit
                 </span>
               </div>
@@ -176,21 +236,25 @@ export default async function PekerjaDetailPage(props: PageProps) {
                   <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#14201D]">
                     {pekerja.nama}
                   </h1>
-                  <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EBF4E7] text-[#3E7B28] border border-[#D5E8D0]">
+                  <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#EBF4E7] text-[#1F5312] border border-[#D5E8D0]">
                     {pekerja.status}
                   </span>
                 </div>
 
                 <p className="text-sm font-semibold text-[#0B4F42] flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#0B4F42]" />
+                  <MapPin className="w-4 h-4 text-[#0B4F42]" aria-hidden="true" />
                   <span>Domisili Pekerja (Kota Asal): {pekerja.lokasi || "-"}</span>
                 </p>
               </div>
 
+              <h2 className="font-serif text-xl font-bold text-[#14201D] border-l-4 border-[#0B4F42] pl-3">
+                Ringkasan Biodata &amp; Kualifikasi Kandidat
+              </h2>
+
               {/* Grid Specifications */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 <div className="bg-surface-container-low p-3.5 rounded-xl border border-outline-variant/30">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/70 block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#404945] block">
                     Pengalaman
                   </span>
                   <span className="font-serif text-lg font-bold text-[#14201D]">
@@ -199,7 +263,7 @@ export default async function PekerjaDetailPage(props: PageProps) {
                 </div>
 
                 <div className="bg-surface-container-low p-3.5 rounded-xl border border-outline-variant/30">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/70 block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#404945] block">
                     Usia
                   </span>
                   <span className="font-serif text-lg font-bold text-[#14201D]">
@@ -208,7 +272,7 @@ export default async function PekerjaDetailPage(props: PageProps) {
                 </div>
 
                 <div className="bg-surface-container-low p-3.5 rounded-xl border border-outline-variant/30">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/70 block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#404945] block">
                     Agama
                   </span>
                   <span className="font-serif text-lg font-bold text-[#14201D]">
@@ -217,7 +281,7 @@ export default async function PekerjaDetailPage(props: PageProps) {
                 </div>
 
                 <div className="bg-surface-container-low p-3.5 rounded-xl border border-outline-variant/30">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/70 block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#404945] block">
                     Suku
                   </span>
                   <span className="font-serif text-lg font-bold text-[#14201D]">
@@ -226,7 +290,7 @@ export default async function PekerjaDetailPage(props: PageProps) {
                 </div>
 
                 <div className="bg-surface-container-low p-3.5 rounded-xl border border-outline-variant/30">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/70 block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#404945] block">
                     Status Nikah
                   </span>
                   <span className="font-serif text-lg font-bold text-[#14201D]">
@@ -235,7 +299,7 @@ export default async function PekerjaDetailPage(props: PageProps) {
                 </div>
 
                 <div className="bg-surface-container-low p-3.5 rounded-xl border border-outline-variant/30">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/70 block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#404945] block">
                     Pendidikan
                   </span>
                   <span className="font-serif text-lg font-bold text-[#14201D]">
@@ -352,7 +416,7 @@ export default async function PekerjaDetailPage(props: PageProps) {
             {/* Action CTA */}
             <div className="pt-6 border-t border-outline-variant/20 flex flex-col sm:flex-row items-center justify-between gap-4 bg-surface-container-low/50 p-6 rounded-2xl border border-outline-variant/20">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant/70 block">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#404945] block">
                   Ekspektasi Gaji Bulanan
                 </span>
                 <span className="font-sans text-2xl font-bold text-[#0B4F42]">
@@ -368,13 +432,62 @@ export default async function PekerjaDetailPage(props: PageProps) {
                 size="lg"
                 className="w-full sm:w-auto gap-2 text-base px-8 py-3.5 shadow-md"
               >
-                <Phone className="w-5 h-5" />
+                <Phone className="w-5 h-5" aria-hidden="true" />
                 <span>Sewa / Wawancara Kandidat via WA</span>
               </Button>
             </div>
           </div>
         </div>
+
+        {/* Standard Work Scope & Placement Assurance */}
+        <section className="bg-white rounded-3xl border border-[#D5E8D0] shadow-sm p-6 md:p-10 grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="space-y-4">
+            <h2 className="font-serif text-2xl font-bold text-[#14201D]">
+              Cakupan Tugas Standar {activeGuide.title}
+            </h2>
+            <p className="text-sm text-[#404945] leading-relaxed">
+              {activeGuide.summary}
+            </p>
+            <ul className="space-y-2.5 text-sm text-[#14201D]">
+              {activeGuide.duties.map((duty) => (
+                <li key={duty} className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#1F5312] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{duty}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="space-y-4 bg-[#FAFAF7] p-6 rounded-2xl border border-[#D5E8D0]">
+            <h2 className="font-serif text-2xl font-bold text-[#14201D]">
+              Standar Penyaluran &amp; Garansi Resmi {SITE_CONFIG.name}
+            </h2>
+            <p className="text-sm text-[#404945] leading-relaxed">
+              Setiap penempatan melalui {SITE_CONFIG.name} dilaksanakan dengan perjanjian kerja tertulis bermaterai yang melindungi hak dan kenyamanan majikan maupun tenaga kerja.
+            </p>
+            <div className="space-y-3 text-sm text-[#14201D]">
+              <div>
+                <h3 className="font-semibold text-[#0B4F42]">1. Wawancara Langsung Sebelum Penempatan</h3>
+                <p className="text-xs text-[#404945] mt-0.5 leading-relaxed">
+                  Calon pengguna jasa berhak mewawancarai {pekerja.nama} melalui Video Call WhatsApp atau tatap muka di kantor Lebak Bulus, Jakarta Selatan sebelum kesepakatan kerja dibuat.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-semibold text-[#0B4F42]">2. Validasi Berkas &amp; Pemeriksaan Kesehatan</h3>
+                <p className="text-xs text-[#404945] mt-0.5 leading-relaxed">
+                  Seluruh kandidat telah menjalani pencocokan e-KTP/Kartu Keluarga, klarifikasi alamat asal, serta pemeriksaan kesehatan bebas penyakit menular.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-semibold text-[#0B4F42]">3. Jaminan Penggantian Hingga 3x Selama Masa Garansi</h3>
+                <p className="text-xs text-[#404945] mt-0.5 leading-relaxed">
+                  Apabila dalam periode garansi kontrak terjadi ketidakcocokan kinerja atau karakter, tim kami membantu mencarikan kandidat pengganti tanpa biaya administrasi penempatan ulang.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
-    </main>
+    </div>
   );
 }

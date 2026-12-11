@@ -1,4 +1,3 @@
-import Link from "next/link";
 import Image from "next/image";
 import {
   ShieldCheck,
@@ -173,17 +172,17 @@ export default function HomeClient({ pageSetting, company }: HomeClientProps) {
                   <span>Cari Pekerja Sekarang</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
-                <a
+                <Button
                   href={`https://wa.me/${waNumber}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto"
+                  variant="compassionate"
+                  size="lg"
+                  className="w-full sm:w-auto gap-2"
                 >
-                  <Button variant="compassionate" size="lg" className="w-full sm:w-auto gap-2">
-                    <PhoneCall className="w-4 h-4" />
-                    <span>Konsultasi WA Sekarang</span>
-                  </Button>
-                </a>
+                  <PhoneCall className="w-4 h-4" />
+                  <span>Konsultasi WA Sekarang</span>
+                </Button>
               </div>
             </div>
 
@@ -277,12 +276,10 @@ export default function HomeClient({ pageSetting, company }: HomeClientProps) {
                   ))}
                 </ul>
                 <div className="pt-2">
-                  <Link href={service.href}>
-                    <Button variant="secondary" className="gap-2">
-                      <span>Detail Layanan {service.title.split(" ")[0]}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  </Link>
+                  <Button href={service.href} variant="secondary" className="gap-2">
+                    <span>Detail Layanan {service.title.split(" ")[0]}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
                 </div>
               </div>
 
@@ -428,7 +425,7 @@ export default function HomeClient({ pageSetting, company }: HomeClientProps) {
       </section>
 
       {/* FAQ Section (CMS Driven) */}
-      <FaqSection items={pageSetting?.faqs} whatsappNumber={waNumber} companyName={companyName} />
+      <FaqSection items={pageSetting?.faqs} whatsappNumber={waNumber} companyName={companyName} emitSchema={false} />
 
       {/* Final Call to Action */}
       <section className="bg-brand-pine py-16 md:py-20 px-4 sm:px-6 lg:px-8 text-center text-white">
@@ -446,17 +443,17 @@ export default function HomeClient({ pageSetting, company }: HomeClientProps) {
               <span>Cari Pekerja Sekarang</span>
               <ArrowRight className="w-5 h-5" />
             </Button>
-            <a
+            <Button
               href={`https://wa.me/${waNumber}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto"
+              variant="compassionate"
+              size="lg"
+              className="w-full sm:w-auto gap-2 text-base px-8 py-4"
             >
-              <Button variant="compassionate" size="lg" className="w-full sm:w-auto gap-2 text-base px-8 py-4">
-                <PhoneCall className="w-5 h-5" />
-                <span>Konsultasi via WhatsApp Sekarang</span>
-              </Button>
-            </a>
+              <PhoneCall className="w-5 h-5" />
+              <span>Konsultasi via WhatsApp Sekarang</span>
+            </Button>
           </div>
           <p className="font-sans text-xs text-white/80">
             Respon cepat saat jam kerja • Bebas konsultasi awal • Berizin resmi Kemnaker RI

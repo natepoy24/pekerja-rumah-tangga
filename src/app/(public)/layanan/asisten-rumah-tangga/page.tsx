@@ -1,2 +1,5 @@
-import ARTServicePage from "../art/page";
-export default ARTServicePage;
+import { permanentRedirect } from "next/navigation";
+
+export default function AsistenRumahTanggaRedirectPage() {
+  permanentRedirect("/layanan/art");
+}

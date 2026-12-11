@@ -24,7 +24,8 @@ import {
   generateEmploymentAgencySchema,
   generateBreadcrumbSchema,
 } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, resolveAbsoluteUrl, normalizeWhatsAppNumber } from "@/lib/siteConfig";
+import { buildPageTitle, buildMetaDescription, parseKeywords, resolveRenderedTitle } from "@/lib/seo/metadata";
 
 const FaqSection = dynamic(() => import("@/components/common/FaqSection"), {
   loading: () => <div className="h-64 animate-pulse bg-surface-container rounded-2xl" />,
@@ -39,26 +40,31 @@ export async function generateMetadata(): Promise<Metadata> {
     getCompanyIdentity(),
   ]);
 
-  const title = setting.meta_title || `Hubungi ${company.nama_perusahaan} | Kantor Penyalur PRT, Baby Sitter & Perawat Lansia`;
-  const description = setting.meta_description || "Konsultasikan kebutuhan PRT, baby sitter, dan perawat lansia bersama kami.";
-  const ogImage = setting.og_image || setting.hero_image || "/asisten-rumah-tangga.webp";
+  const rawTitle = setting.meta_title || "Kontak & Alamat Kantor Penyalur PRT Resmi";
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    setting.meta_description,
+    "Konsultasikan kebutuhan PRT, baby sitter, dan perawat lansia bersama PT Jasa Mandiri via WhatsApp atau kantor Lebak Bulus."
+  );
+  const ogImage = resolveAbsoluteUrl(setting.og_image || setting.hero_image, "/asisten-rumah-tangga.webp");
   const canonicalUrl = `${SITE_CONFIG.url}/kontak`;
 
   return {
     title,
     description,
-    keywords: setting.keywords ? setting.keywords.split(",").map((k) => k.trim()) : undefined,
+    keywords: parseKeywords(setting.keywords),
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url: canonicalUrl,
       siteName: company.nama_perusahaan || SITE_CONFIG.name,
       locale: "id_ID",
       type: "website",
-      images: [{ url: ogImage, alt: setting.hero_image_alt || title }],
+      images: [{ url: ogImage, alt: setting.hero_image_alt || ogTitle }],
     },
   };
 }
@@ -69,7 +75,9 @@ export default async function ContactPage() {
     getCompanyIdentity(),
   ]);
 
-  const waNumber = company?.nomor_whatsapp || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6285111399962";
+  const waNumber = normalizeWhatsAppNumber(
+    company?.nomor_whatsapp || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER
+  );
   const phone = company?.nomor_telepon || "+62 851-1139-9962";
   const email = company?.email || "info@pekerjarumahtangga.com";
   const address =

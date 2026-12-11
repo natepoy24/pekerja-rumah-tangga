@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { getPageSetting, getCompanyIdentity } from "@/lib/settings";
+import { buildPageTitle, buildMetaDescription, parseKeywords, resolveRenderedTitle } from "@/lib/seo/metadata";
+import { SITE_CONFIG, resolveAbsoluteUrl } from "@/lib/siteConfig";
 import HomeClient from "./HomeClient";
 import JsonLd from "@/components/seo/JsonLd";
 import {
@@ -9,7 +11,6 @@ import {
   generateBreadcrumbSchema,
   generateFAQSchema,
 } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
 
 export const revalidate = 3600;
 
@@ -19,30 +20,38 @@ export async function generateMetadata(): Promise<Metadata> {
     getCompanyIdentity(),
   ]);
 
-  const title = setting.meta_title || `${SITE_CONFIG.name} - Penempatan Pekerja Rumah Tangga Resmi & Terpercaya`;
-  const description = setting.meta_description || company.deskripsi;
-  const ogImage = setting.og_image || setting.hero_image || SITE_CONFIG.logo;
+  const rawTitle = setting.meta_title || `${SITE_CONFIG.name} — Penyalur PRT & Baby Sitter Resmi`;
+  const title = buildPageTitle(rawTitle, { absolute: true });
+  const ogTitle = resolveRenderedTitle(rawTitle, { includeSuffix: false });
+  const description = buildMetaDescription(setting.meta_description, company.deskripsi);
+  const ogImage = resolveAbsoluteUrl(setting.og_image || setting.hero_image, "/asisten-rumah-tangga.webp");
 
   return {
     title,
     description,
-    keywords: setting.keywords ? setting.keywords.split(",").map((k: string) => k.trim()) : undefined,
+    keywords: parseKeywords(setting.keywords),
     alternates: {
       canonical: SITE_CONFIG.url,
     },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url: SITE_CONFIG.url,
-      siteName: SITE_CONFIG.name,
+      siteName: company.nama_perusahaan || SITE_CONFIG.name,
       locale: "id_ID",
       images: [
         {
           url: ogImage,
-          alt: setting.hero_image_alt || title,
+          alt: setting.hero_image_alt || ogTitle,
         },
       ],
       type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: ogTitle,
+      description,
+      images: [ogImage],
     },
     robots: {
       index: true,

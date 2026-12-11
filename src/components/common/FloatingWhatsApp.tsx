@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, normalizeWhatsAppNumber } from "@/lib/siteConfig";
 
 interface FloatingWhatsAppProps {
   whatsappNumber?: string;
@@ -48,11 +48,11 @@ export default function FloatingWhatsApp({
   const defaultMessage = `Halo ${effectiveCompanyName}, saya ingin berkonsultasi mengenai kebutuhan pekerja rumah tangga (PRT / Baby Sitter / Perawat Lansia).`;
   const finalMessage = message || defaultMessage;
 
-  const finalNumber =
+  const finalNumber = normalizeWhatsAppNumber(
     whatsappNumber ||
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
-    SITE_CONFIG.whatsappPrimary ||
-    "6285111399962";
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
+      SITE_CONFIG.whatsappPrimary
+  );
 
   const waUrl = `https://wa.me/${finalNumber}?text=${encodeURIComponent(finalMessage)}`;
 
@@ -67,13 +67,13 @@ export default function FloatingWhatsApp({
           <button
             onClick={() => setDismissed(true)}
             aria-label="Tutup pesan bantuan WhatsApp"
-            className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-colors shadow-sm"
+            className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-800 flex items-center justify-center transition-colors shadow-sm"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
           <div>
             <p className="font-bold text-[#0B4F42] mb-0.5">Butuh Pekerja Cepat &amp; Terpercaya?</p>
-            <p className="text-gray-600 leading-relaxed">
+            <p className="text-[#404945] leading-relaxed">
               Konsultasikan kriteria rumah tangga Anda langsung via WhatsApp sekarang.
             </p>
           </div>
@@ -85,11 +85,11 @@ export default function FloatingWhatsApp({
         href={waUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Hubungi Konsultan ${effectiveCompanyName} melalui WhatsApp`}
-        className="group relative flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20bd5a] active:bg-[#1da851] text-white p-3 sm:px-4 sm:py-3.5 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95"
+        aria-label={`Konsultasi WhatsApp — Hubungi Konsultan ${effectiveCompanyName}`}
+        className="group relative flex items-center gap-2.5 bg-[#117A37] hover:bg-[#0B4F42] active:bg-[#083B31] text-white p-3 sm:px-4 sm:py-3.5 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95"
       >
         {/* Pulsing online beacon */}
-        <span className="relative flex h-3 w-3 shrink-0">
+        <span aria-hidden="true" className="relative flex h-3 w-3 shrink-0">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
           <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
         </span>
@@ -98,7 +98,8 @@ export default function FloatingWhatsApp({
         <div className="relative w-6 h-6 shrink-0 flex items-center justify-center">
           <Image
             src="/whatsapp-svgrepo-com.svg"
-            alt="Logo WhatsApp"
+            alt=""
+            aria-hidden="true"
             width={24}
             height={24}
             className="w-6 h-6 object-contain"

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HelpCircle, ChevronRight, MessageSquare, ShieldCheck, CheckCircle2, PhoneCall } from "lucide-react";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, normalizeWhatsAppNumber } from "@/lib/siteConfig";
 import { getCompanyIdentity, getPageSetting } from "@/lib/settings";
+import { buildPageTitle, buildMetaDescription, resolveRenderedTitle } from "@/lib/seo/metadata";
 import FaqSection from "@/components/common/FaqSection";
 import JsonLd from "@/components/seo/JsonLd";
 import { generateBreadcrumbSchema } from "@/lib/seo/schemaGenerator";
@@ -13,16 +14,22 @@ export async function generateMetadata(): Promise<Metadata> {
   const company = await getCompanyIdentity();
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
   const canonicalUrl = `${SITE_CONFIG.url}/faq`;
+  const rawTitle = "FAQ Penyaluran PRT & Garansi Penempatan";
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    `Pertanyaan umum seputar biaya admin, garansi penggantian pekerja, verifikasi KTP & cek medis PRT, Baby Sitter & Perawat Lansia di ${companyName}.`
+  );
 
   return {
-    title: `FAQ - Pertanyaan Umum Penyaluran Pekerja | ${companyName}`,
-    description: `Pertanyaan yang sering diajukan seputar biaya admin, garansi penggantian pekerja, verifikasi identitas, dan syarat pemesanan PRT, Baby Sitter & Perawat di ${companyName}.`,
+    title,
+    description,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `FAQ - Pertanyaan Seputar Layanan | ${companyName}`,
-      description: `Jawaban lengkap seputar legalitas, garansi penggantian pekerja, dan alur pemesanan di ${companyName}.`,
+      title: ogTitle,
+      description,
       url: canonicalUrl,
       siteName: companyName,
       locale: "id_ID",
@@ -80,7 +87,7 @@ function getFaqItems(companyName: string) {
 export default async function FaqPage() {
   const company = await getCompanyIdentity();
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
-  const waNumber = company?.nomor_whatsapp || SITE_CONFIG.whatsappPrimary;
+  const waNumber = normalizeWhatsAppNumber(company?.nomor_whatsapp || SITE_CONFIG.whatsappPrimary);
   const faqItems = getFaqItems(companyName);
 
   const breadcrumbSchema = generateBreadcrumbSchema([
@@ -120,7 +127,7 @@ export default async function FaqPage() {
       </section>
 
       {/* FAQ Section */}
-      <main className="max-w-4xl mx-auto px-6 md:px-8 py-12 md:py-16 space-y-12">
+      <div className="max-w-4xl mx-auto px-6 md:px-8 py-12 md:py-16 space-y-12">
         <div className="bg-white rounded-2xl p-6 md:p-10 border border-[#D5E8D0] shadow-sm">
           <FaqSection
             items={faqItems}
@@ -151,7 +158,7 @@ export default async function FaqPage() {
             <span>Tanya Konsultan via WhatsApp</span>
           </a>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

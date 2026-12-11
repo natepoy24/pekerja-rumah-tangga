@@ -2,9 +2,10 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import slugify from "slugify";
+import { FALLBACK_ARTICLE_IMAGE, FALLBACK_WORKER_IMAGE } from "@/lib/siteConfig";
 
 // Helper to check if an object is a valid Form File/Blob across Server Action boundaries
 function isFormFile(file: any): boolean {
@@ -325,7 +326,7 @@ export async function addPekerja(prevState: any, formData: FormData) {
     const slug = `${baseSlug}-${randomSuffix}`;
 
     // Upload foto
-    let fotoUrl = "/Image/placeholder.png";
+    let fotoUrl = FALLBACK_WORKER_IMAGE;
     const fotoFile = formData.get("fotoUrl");
     if (isFormFile(fotoFile)) {
       const { url: uploadedUrl, error: uploadErr } = await uploadFile("foto-pekerja", fotoFile, "profil");
@@ -384,8 +385,10 @@ export async function addPekerja(prevState: any, formData: FormData) {
       details: { kategori, status },
     });
 
+    revalidateTag("pekerja", "max");
     revalidatePath("/admin/dashboard/pekerja");
     revalidatePath("/pekerja");
+    revalidatePath(`/pekerja/${slugify(kategori, { lower: true, strict: true })}/${slug}`);
     return { success: true, message: "Kandidat pekerja berhasil ditambahkan ke katalog!" };
   } catch (err: any) {
     return { success: false, error: err.message || "Terjadi kesalahan server saat menyimpan data." };
@@ -425,7 +428,7 @@ export async function updatePekerja(prevState: any, formData: FormData) {
     const bisa_masak_babi = formData.get("bisa_masak_babi") === "on" || formData.get("bisa_masak_babi") === "true";
     const bahasa_asing = formData.getAll("bahasa_asing").map((b) => b.toString()).filter(Boolean);
 
-    let fotoUrl = (formData.get("currentFotoUrl") as string) || "/Image/placeholder.png";
+    let fotoUrl = (formData.get("currentFotoUrl") as string) || FALLBACK_WORKER_IMAGE;
     const fotoFile = formData.get("fotoUrl");
     if (isFormFile(fotoFile)) {
       const { url: uploadedUrl, error: uploadErr } = await uploadFile("foto-pekerja", fotoFile, "profil");
@@ -491,6 +494,7 @@ export async function updatePekerja(prevState: any, formData: FormData) {
       details: { kategori, status },
     });
 
+    revalidateTag("pekerja", "max");
     revalidatePath("/admin/dashboard/pekerja");
     revalidatePath("/pekerja");
     return { success: true, message: "Profil pekerja berhasil diperbarui!" };
@@ -519,6 +523,7 @@ export async function deletePekerjaById(id: number, fotoUrl: string | null) {
     record_id: String(id),
   });
 
+  revalidateTag("pekerja", "max");
   revalidatePath("/admin/dashboard/pekerja");
   revalidatePath("/pekerja");
   redirect("/admin/dashboard/pekerja");
@@ -557,7 +562,7 @@ export async function addArtikel(prevState: any, formData: FormData) {
       slug = `${baseSlug}-${Date.now().toString().slice(-6)}`;
     }
 
-    let gambar_url = "/Image/placeholder.png";
+    let gambar_url = FALLBACK_ARTICLE_IMAGE;
     const imageFile = formData.get("gambar_utama");
     if (isFormFile(imageFile)) {
       const { url: uploadedUrl, error: uploadErr } = await uploadFile("gambar-artikel", imageFile, "cover");
@@ -604,8 +609,10 @@ export async function addArtikel(prevState: any, formData: FormData) {
       details: { slug, status: isPublished ? "Published" : "Draft" },
     });
 
+    revalidateTag("artikel", "max");
     revalidatePath("/admin/dashboard/artikel");
     revalidatePath("/artikel");
+    revalidatePath(`/artikel/${slug}`);
     return { success: true };
   } catch (err: any) {
     return { error: err.message || "Terjadi kesalahan server saat menyimpan artikel." };
@@ -632,7 +639,7 @@ export async function updateArtikel(prevState: any, formData: FormData) {
     const focus_keyword = (formData.get("focus_keyword") as string)?.trim() || "";
     const secondary_keyword = (formData.get("secondary_keyword") as string)?.trim() || "";
 
-    let gambar_url = (formData.get("currentGambarUrl") as string) || "/Image/placeholder.png";
+    let gambar_url = (formData.get("currentGambarUrl") as string) || FALLBACK_ARTICLE_IMAGE;
     const imageFile = formData.get("gambar_utama");
     if (isFormFile(imageFile)) {
       const { url: uploadedUrl, error: uploadErr } = await uploadFile("gambar-artikel", imageFile, "cover");
@@ -691,8 +698,12 @@ export async function updateArtikel(prevState: any, formData: FormData) {
       details: { status: isPublished ? "Published" : "Draft" },
     });
 
+    revalidateTag("artikel", "max");
     revalidatePath("/admin/dashboard/artikel");
     revalidatePath("/artikel");
+    if (updatePayload.slug) {
+      revalidatePath(`/artikel/${updatePayload.slug}`);
+    }
     return { success: true };
   } catch (err: any) {
     return { error: err.message || "Terjadi kesalahan server saat memperbarui artikel." };
@@ -719,6 +730,7 @@ export async function deleteArtikel(id: number, gambar_url: string | null) {
     record_id: String(id),
   });
 
+  revalidateTag("artikel", "max");
   revalidatePath("/admin/dashboard/artikel");
   revalidatePath("/artikel");
 }
@@ -831,6 +843,7 @@ export async function updateSiteSetting(settingId: string, formData: FormData) {
     });
 
     // 6. Revalidate cache
+    revalidateTag("site-settings", "max");
     revalidatePath("/", "layout");
     revalidatePath("/admin/dashboard/pengaturan");
     revalidatePath("/layanan", "layout");
@@ -872,6 +885,7 @@ export async function seedDefaultSiteSettings() {
       return { error: `Gagal menyinkronkan default: ${error.message}` };
     }
 
+    revalidateTag("site-settings", "max");
     revalidatePath("/", "layout");
     revalidatePath("/admin/dashboard/pengaturan");
     return { success: true };
@@ -900,10 +914,8 @@ export async function createJobAction(formData: FormData) {
     const title = (formData.get("title") as string)?.trim();
     if (!title) return { error: "Judul lowongan kerja wajib diisi." };
 
-    let slug = (formData.get("slug") as string)?.trim();
-    if (!slug) {
-      slug = slugify(title, { lower: true, strict: true });
-    }
+    const rawSlug = (formData.get("slug") as string)?.trim();
+    const slug = slugify(rawSlug || title, { lower: true, strict: true });
 
     const category = (formData.get("category") as string) || "art";
     const system = (formData.get("system") as string)?.trim() || "Menginap (Live-in) / Pulang-Pergi";
@@ -958,7 +970,9 @@ export async function createJobAction(formData: FormData) {
       details: { category, is_active },
     });
 
+    revalidateTag("jobs", "max");
     revalidatePath("/lowongan-kerja");
+    revalidatePath(`/lowongan-kerja/${slug}`);
     revalidatePath("/admin/dashboard/lowongan");
     return { success: true, job: data };
   } catch (err: any) {
@@ -975,10 +989,8 @@ export async function updateJobAction(id: string, formData: FormData) {
     const title = (formData.get("title") as string)?.trim();
     if (!title) return { error: "Judul lowongan kerja wajib diisi." };
 
-    let slug = (formData.get("slug") as string)?.trim();
-    if (!slug) {
-      slug = slugify(title, { lower: true, strict: true });
-    }
+    const rawSlug = (formData.get("slug") as string)?.trim();
+    const slug = slugify(rawSlug || title, { lower: true, strict: true });
 
     const category = (formData.get("category") as string) || "art";
     const system = (formData.get("system") as string)?.trim() || "Menginap (Live-in) / Pulang-Pergi";
@@ -1030,6 +1042,7 @@ export async function updateJobAction(id: string, formData: FormData) {
       details: { category, is_active },
     });
 
+    revalidateTag("jobs", "max");
     revalidatePath("/lowongan-kerja");
     revalidatePath(`/lowongan-kerja/${slug}`);
     revalidatePath("/admin/dashboard/lowongan");
@@ -1058,6 +1071,7 @@ export async function deleteJobAction(id: string) {
       record_id: id,
     });
 
+    revalidateTag("jobs", "max");
     revalidatePath("/lowongan-kerja");
     revalidatePath("/admin/dashboard/lowongan");
     return { success: true };
@@ -1088,6 +1102,7 @@ export async function toggleJobActiveAction(id: string, currentState: boolean) {
       details: { is_active: !currentState },
     });
 
+    revalidateTag("jobs", "max");
     revalidatePath("/lowongan-kerja");
     revalidatePath("/admin/dashboard/lowongan");
     return { success: true };

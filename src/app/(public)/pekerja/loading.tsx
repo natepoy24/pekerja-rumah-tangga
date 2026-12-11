@@ -1,6 +1,6 @@
 export default function PekerjaCatalogLoading() {
   return (
-    <main className="min-h-screen bg-[#FAFAF7] font-sans pt-28 pb-20">
+    <div className="min-h-screen bg-[#FAFAF7] font-sans pt-28 pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 animate-pulse">
         {/* Header Title Skeleton */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
@@ -46,6 +46,6 @@ export default function PekerjaCatalogLoading() {
           ))}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

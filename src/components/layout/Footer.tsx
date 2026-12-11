@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Mail, MapPin, Phone, CheckCircle2 } from "lucide-react";
 import type { CompanyIdentity } from "@/lib/settings";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, normalizeWhatsAppNumber } from "@/lib/siteConfig";
 
 interface FooterProps {
   company?: CompanyIdentity;
@@ -10,7 +10,9 @@ interface FooterProps {
 
 export function Footer({ company }: FooterProps) {
   const currentYear = new Date().getFullYear();
-  const waNumber = company?.nomor_whatsapp || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6285111399962";
+  const waNumber = normalizeWhatsAppNumber(
+    company?.nomor_whatsapp || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || SITE_CONFIG.whatsappPrimary
+  );
   const phone = company?.nomor_telepon || "+62 851-1139-9962";
   const email = company?.email || "info@pekerjarumahtangga.com";
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
@@ -26,7 +28,7 @@ export function Footer({ company }: FooterProps) {
 
   return (
     <footer className="bg-[#14201D] text-white border-t border-[#0B4F42]/20 mt-auto font-sans">
-      <div className="max-w-container mx-auto px-6 md:px-8 py-16">
+      <div className="max-w-container mx-auto px-6 md:px-8 pt-16 pb-28 sm:pb-24">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           {/* Brand Info */}
           <div className="flex flex-col gap-4">
@@ -42,7 +44,7 @@ export function Footer({ company }: FooterProps) {
                 {companyName}
               </span>
             </div>
-            <p className="text-sm text-surface-dim/80 leading-relaxed">
+            <p className="text-sm text-[#D5E8D0] leading-relaxed">
               {description}
             </p>
             <div className="flex flex-col gap-1.5 pt-2">
@@ -134,7 +136,7 @@ export function Footer({ company }: FooterProps) {
           </div>
         </div>
 
-        <div className="border-t border-white/10 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-surface-dim/60">
+        <div className="border-t border-white/15 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-[#D5E8D0]">
           <p>© {currentYear} {companyName}. Hak Cipta Dilindungi Undang-Undang.</p>
           <div className="flex flex-wrap gap-4 sm:gap-6 justify-center md:justify-end">
             <Link href="/faq" className="hover:text-white transition-colors">FAQ</Link>

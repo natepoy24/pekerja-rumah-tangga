@@ -1,6 +1,6 @@
 export default function ArtikelDetailLoading() {
   return (
-    <main className="min-h-screen bg-[#FAFAF7] font-sans pt-28 pb-20">
+    <div className="min-h-screen bg-[#FAFAF7] font-sans pt-28 pb-20">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-6 animate-pulse">
         {/* Back Link Skeleton */}
         <div className="h-4 w-44 bg-[#EBF4E7] rounded-full" />
@@ -30,6 +30,6 @@ export default function ArtikelDetailLoading() {
           </div>
         </article>
       </div>
-    </main>
+    </div>
   );
 }

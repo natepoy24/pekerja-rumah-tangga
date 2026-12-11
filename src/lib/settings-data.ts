@@ -1,3 +1,23 @@
+const LEGACY_IMAGE_MAP: Record<string, string> = {
+  "/asisten rumah tangga.jpeg": "/asisten-rumah-tangga.webp",
+  "/asisten%20rumah%20tangga.jpeg": "/asisten-rumah-tangga.webp",
+  "/baby sitter.jpeg": "/baby-sitter.webp",
+  "/baby%20sitter.jpeg": "/baby-sitter.webp",
+  "/perawat lansia.jpeg": "/perawat-lansia.webp",
+  "/perawat%20lansia.jpeg": "/perawat-lansia.webp",
+  "/logo.png": "/logo-jm.webp",
+  "/Image/placeholder.png": "/logo-jm.webp",
+};
+
+export function normalizeImagePath<T extends string | undefined>(path: T): T {
+  if (!path || typeof path !== "string") return path;
+  const trimmed = path.trim();
+  if (LEGACY_IMAGE_MAP[trimmed]) {
+    return LEGACY_IMAGE_MAP[trimmed] as T;
+  }
+  return path;
+}
+
 export interface CompanyIdentity {
   nama_perusahaan: string;
   tagline: string;
@@ -56,9 +76,9 @@ export const DEFAULT_COMPANY_IDENTITY: CompanyIdentity = {
 
 export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
   page_home: {
-    meta_title: "PT Jasa Mandiri — Penempatan Pekerja Rumah Tangga Resmi & Terpercaya",
+    meta_title: "PT Jasa Mandiri — Penyalur PRT & Baby Sitter Resmi",
     meta_description:
-      "Penyalur resmi Asisten Rumah Tangga, Baby Sitter, dan Perawat Lansia berizin Disnaker & Kemnaker sejak 2010. Garansi penempatan resmi, rekam medis bersih, dan bebas biaya penukaran.",
+      "Penyalur resmi ART, Baby Sitter, dan Perawat Lansia berizin Disnaker & Kemnaker sejak 2010. Rekam medis bersih, terverifikasi KTP, dan garansi resmi.",
     keywords:
       "penyalur art jakarta, yayasan baby sitter terpercaya, perawat lansia jabodetabek, pembantu rumah tangga bergaransi",
     og_image: "/asisten-rumah-tangga.webp",
@@ -94,9 +114,9 @@ export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
     ],
   },
   page_layanan: {
-    meta_title: "Layanan Penempatan PRT, Baby Sitter & Perawat Lansia Resmi | PT Jasa Mandiri",
+    meta_title: "Layanan Penyalur PRT, Baby Sitter & Lansia",
     meta_description:
-      "Katalog resmi layanan PT Jasa Mandiri: penyalur PRT, Baby Sitter terdidik, dan Perawat Lansia profesional. Berizin resmi Disnaker, rekam medis bersih, dan garansi kontrak.",
+      "Katalog layanan resmi PT Jasa Mandiri: penyalur PRT, Baby Sitter terdidik, dan Perawat Lansia berizin Disnaker dengan rekam medis bersih & garansi.",
     keywords:
       "layanan penyalur tenaga kerja rumah tangga, yayasan prt baby sitter lansia resmi, jasa penyalur art pengasuh perawat jakarta",
     og_image: "/asisten-rumah-tangga.webp",
@@ -122,9 +142,9 @@ export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
     ],
   },
   page_art: {
-    meta_title: "Layanan Asisten Rumah Tangga (ART) Terlatih & Bergaransi | PT Jasa Mandiri",
+    meta_title: "Penyalur Asisten Rumah Tangga (ART) Resmi",
     meta_description:
-      "Dapatkan tenaga ART terverifikasi dengan latar belakang bersih, uji kesehatan lengkap, serta etika kerja profesional untuk mendukung kelancaran aktivitas harian keluarga Anda.",
+      "Sedia ART terlatih, lolos uji medis, & identitas terverifikasi untuk menginap atau pulang-pergi di Jabodetabek dengan garansi resmi Disnaker.",
     keywords:
       "jasa asisten rumah tangga, yayasan art jakarta, pembantu rumah tangga menginap, art pulang pergi",
     og_image: "/asisten-rumah-tangga.webp",
@@ -152,7 +172,7 @@ export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
     ],
   },
   page_baby_sitter: {
-    meta_title: "Penyalur Baby Sitter Resmi & Terlatih | PT Jasa Mandiri",
+    meta_title: "Penyalur Baby Sitter & Suster Bayi Resmi",
     meta_description:
       "Penyalur baby sitter dan suster anak resmi berizin Disnaker. Pengasuh sabar, teruji medis, beretika, siap menginap atau pulang-pergi dengan garansi.",
     keywords:
@@ -183,7 +203,7 @@ export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
     ],
   },
   page_perawat_lansia: {
-    meta_title: "Penyalur Perawat & Pendamping Lansia Resmi | PT Jasa Mandiri",
+    meta_title: "Penyalur Perawat & Caregiver Lansia Resmi",
     meta_description:
       "Penyalur perawat lansia dan caregiver profesional berizin Disnaker. Perawatan sabar, pengawasan jadwal obat, pendampingan mobilitas, dan garansi resmi.",
     keywords:
@@ -217,9 +237,9 @@ export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
     ],
   },
   page_tentang_kami: {
-    meta_title: "Tentang PT Jasa Mandiri | Penyalur Tenaga Kerja Rumah Tangga Resmi Sejak 2010",
+    meta_title: "Tentang Kami — Penyalur PRT Berizin 2010",
     meta_description:
-      "Pelajari legalitas resmi, standar pelatihan, dan komitmen PT Jasa Mandiri dalam menyalurkan pekerja rumah tangga berkualitas tinggi di bawah payung hukum Kemnaker RI.",
+      "Pelajari legalitas resmi, standar pelatihan, dan komitmen PT Jasa Mandiri dalam menyalurkan pekerja rumah tangga berkualitas berizin Kemnaker RI.",
     keywords:
       "legalitas pt jasa mandiri, izin kemnaker p3rt, sejarah pt jasa mandiri, yayasan prt terdaftar",
     og_image: "/asisten-rumah-tangga.webp",
@@ -245,9 +265,9 @@ export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
     ],
   },
   page_kontak: {
-    meta_title: "Hubungi PT Jasa Mandiri | Kantor Penyalur PRT, Baby Sitter & Perawat Lansia",
+    meta_title: "Kontak & Alamat Kantor Penyalur PRT Resmi",
     meta_description:
-      "Konsultasikan kebutuhan PRT, baby sitter, dan perawat lansia bersama PT Jasa Mandiri. Layanan cepat via WhatsApp atau kunjungi kantor operasional resmi kami.",
+      "Konsultasikan kebutuhan PRT, baby sitter, dan perawat lansia bersama PT Jasa Mandiri via WhatsApp atau kunjungi kantor operasional Lebak Bulus.",
     keywords:
       "kantor penyalur pembantu Jakarta, alamat yayasan babysitter resmi, kontak penyalur PRT terpercaya",
     og_image: "/asisten-rumah-tangga.webp",
@@ -270,9 +290,9 @@ export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
     ],
   },
   page_pekerja: {
-    meta_title: "Katalog Pekerja Terverifikasi | ART, Baby Sitter & Perawat Lansia | PT Jasa Mandiri",
+    meta_title: "Katalog Pekerja Rumah Tangga Terverifikasi",
     meta_description:
-      "Penyalur resmi berizin Disnaker. Seluruh kandidat telah terverifikasi KTP, latar belakang, serta cek kesehatan berkala.",
+      "Pilih profil ART, Baby Sitter, dan Perawat Lansia siap kerja berizin resmi Disnaker. Terverifikasi KTP, latar belakang bersih, & lolos cek kesehatan.",
     keywords:
       "daftar pembantu siap kerja, cari baby sitter jakarta, lowongan suster lansia",
     og_image: "/asisten-rumah-tangga.webp",
@@ -295,7 +315,7 @@ export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
     ],
   },
   page_artikel: {
-    meta_title: "Artikel & Edukasi Rumah Tangga | PT Jasa Mandiri",
+    meta_title: "Artikel & Panduan Pekerja Rumah Tangga",
     meta_description:
       "Kumpulan tips, panduan hukum ketenagakerjaan rumah tangga, standar gaji PRT, dan panduan pengasuhan anak terpercaya dari tim ahli PT Jasa Mandiri.",
     keywords:
@@ -315,9 +335,9 @@ export const DEFAULT_PAGE_SETTINGS: Record<string, PageSetting> = {
     ],
   },
   page_lowongan_kerja: {
-    meta_title: "Lowongan Kerja PRT, Baby Sitter & Perawat Lansia Resmi | PT Jasa Mandiri",
+    meta_title: "Lowongan Kerja ART, Baby Sitter & Lansia",
     meta_description:
-      "Lowongan kerja resmi penempatan dalam negeri: ART, Baby Sitter, dan Perawat Lansia. Gaji utuh tepat waktu, asrama & makan gratis, tanpa potongan liar. Berizin Kemnaker.",
+      "Lowongan kerja resmi dalam negeri untuk ART, Baby Sitter, dan Perawat Lansia. Gaji utuh tepat waktu, asrama & makan gratis, tanpa potongan calo.",
     keywords:
       "lowongan kerja art, lowongan baby sitter jakarta, lowongan perawat lansia, kerja pembantu rumah tangga resmi disnaker",
     og_image: "/asisten-rumah-tangga.webp",

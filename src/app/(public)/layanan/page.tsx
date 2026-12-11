@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { LayananClientContent } from "./LayananClientContent";
 import { getPageSetting, getCompanyIdentity } from "@/lib/settings";
+import { buildPageTitle, buildMetaDescription, parseKeywords, resolveRenderedTitle } from "@/lib/seo/metadata";
 import JsonLd from "@/components/seo/JsonLd";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, resolveAbsoluteUrl } from "@/lib/siteConfig";
 
 export const revalidate = 3600;
 
@@ -12,22 +13,24 @@ export async function generateMetadata(): Promise<Metadata> {
     getCompanyIdentity(),
   ]);
 
-  const title = setting.meta_title || `Layanan Penempatan PRT, Baby Sitter & Perawat Lansia Resmi | ${SITE_CONFIG.name}`;
-  const description = setting.meta_description || company.deskripsi;
-  const ogImage = setting.og_image || setting.hero_image || "/asisten-rumah-tangga.webp";
+  const rawTitle = setting.meta_title || "Layanan Penyalur PRT, Baby Sitter & Lansia";
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(setting.meta_description, company.deskripsi);
+  const ogImage = resolveAbsoluteUrl(setting.og_image || setting.hero_image, "/asisten-rumah-tangga.webp");
   const canonicalUrl = `${SITE_CONFIG.url}/layanan`;
 
   return {
     title,
     description,
-    keywords: setting.keywords ? setting.keywords.split(",").map((k) => k.trim()) : undefined,
+    keywords: parseKeywords(setting.keywords),
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
-      images: [{ url: ogImage, alt: setting.hero_image_alt || title }],
+      images: [{ url: ogImage, alt: setting.hero_image_alt || ogTitle }],
       url: canonicalUrl,
       siteName: company.nama_perusahaan || SITE_CONFIG.name,
       locale: "id_ID",

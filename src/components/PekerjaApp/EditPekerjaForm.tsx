@@ -12,6 +12,7 @@ import NotificationModal from "@/components/ui/NotificationModal";
 import ImageZoomModal from "@/components/ui/ImageZoomModal";
 import { type PekerjaProps } from "./PekerjaCard";
 import Image from "next/image";
+import { FALLBACK_WORKER_IMAGE } from "@/lib/siteConfig";
 import { User, ArrowLeft, Upload, Save, CheckCircle2, AlertTriangle, ArrowRight, Languages, Utensils, ZoomIn } from "lucide-react";
 
 function SubmitButton() {
@@ -113,7 +114,7 @@ export default function EditPekerjaForm({ pekerja }: { pekerja: PekerjaProps }) 
     formAction(formData);
   };
 
-  const currentFoto = pekerja.fotoUrl || pekerja.foto_url || "/Image/placeholder.png";
+  const currentFoto = pekerja.fotoUrl || pekerja.foto_url || FALLBACK_WORKER_IMAGE;
 
   return (
     <div className="max-w-4xl mx-auto font-sans relative">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, HelpCircle, MessageCircle, Sparkles } from "lucide-react";
-import { FaqItem } from "@/lib/settings";
+import type { FaqItem } from "@/lib/settings-data";
 
 interface FaqSectionProps {
   items?: FaqItem[];
@@ -10,6 +10,7 @@ interface FaqSectionProps {
   subtitle?: string;
   whatsappNumber?: string;
   companyName?: string;
+  emitSchema?: boolean;
 }
 
 export default function FaqSection({
@@ -18,6 +19,7 @@ export default function FaqSection({
   subtitle,
   whatsappNumber = "6285111399962",
   companyName = "kami",
+  emitSchema = true,
 }: FaqSectionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
@@ -51,11 +53,12 @@ export default function FaqSection({
 
   return (
     <section className="py-16 md:py-24 bg-[#FAFAF7] relative overflow-hidden font-sans border-t border-outline-variant/20">
-      {/* JSON-LD for SEO/AEO */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      {emitSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
 
       {/* Decorative background blobs */}
       <div className="absolute top-1/3 -left-32 w-80 h-80 rounded-full bg-[#EBF4E7]/60 blur-3xl pointer-events-none -z-10" />

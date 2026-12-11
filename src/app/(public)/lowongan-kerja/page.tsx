@@ -22,7 +22,8 @@ import dynamic from "next/dynamic";
 import EvergreenJobJsonLd from "@/components/seo/EvergreenJobJsonLd";
 import JsonLd from "@/components/seo/JsonLd";
 import { generateBreadcrumbSchema } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, resolveAbsoluteUrl, normalizeWhatsAppNumber } from "@/lib/siteConfig";
+import { buildPageTitle, buildMetaDescription, parseKeywords, resolveRenderedTitle } from "@/lib/seo/metadata";
 import type { JobSchemaInput } from "@/types/job-schema";
 
 const FaqSection = dynamic(() => import("@/components/common/FaqSection"), {
@@ -37,27 +38,31 @@ export async function generateMetadata(): Promise<Metadata> {
     getCompanyIdentity(),
   ]);
 
-  const title = setting.meta_title || `Lowongan Kerja PRT, Baby Sitter & Perawat Lansia Resmi | ${company.nama_perusahaan}`;
-  const description =
-    setting.meta_description ||
-    "Lowongan kerja resmi penempatan dalam negeri: ART, Baby Sitter, dan Perawat Lansia. Gaji utuh tepat waktu, asrama & makan gratis, tanpa potongan liar. Berizin Kemnaker.";
-  const ogImage = setting.og_image || setting.hero_image || "/asisten-rumah-tangga.webp";
+  const rawTitle = setting.meta_title || "Lowongan Kerja ART, Baby Sitter & Lansia";
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    setting.meta_description,
+    "Lowongan kerja resmi dalam negeri: ART, Baby Sitter, dan Perawat Lansia. Gaji utuh tepat waktu, asrama & makan gratis, tanpa potongan calo."
+  );
+  const ogImage = resolveAbsoluteUrl(setting.og_image || setting.hero_image, "/asisten-rumah-tangga.webp");
+  const canonicalUrl = `${SITE_CONFIG.url}/lowongan-kerja`;
 
   return {
     title,
     description,
-    keywords: setting.keywords ? setting.keywords.split(",").map((k) => k.trim()) : undefined,
+    keywords: parseKeywords(setting.keywords),
     alternates: {
-      canonical: "https://pekerjarumahtangga.com/lowongan-kerja",
+      canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
-      url: "https://pekerjarumahtangga.com/lowongan-kerja",
+      url: canonicalUrl,
       siteName: company.nama_perusahaan || SITE_CONFIG.name,
       type: "website",
       locale: "id_ID",
-      images: [{ url: ogImage, alt: setting.hero_image_alt || title }],
+      images: [{ url: ogImage, alt: setting.hero_image_alt || ogTitle }],
     },
   };
 }
@@ -74,13 +79,13 @@ export default async function LowonganKerjaHubPage() {
     { name: "Lowongan Kerja", url: "/lowongan-kerja" },
   ]);
 
-
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
-  const recruiterWa =
+  const recruiterWa = normalizeWhatsAppNumber(
     process.env.NEXT_PUBLIC_RECRUITER_WHATSAPP_NUMBER ||
-    company?.nomor_whatsapp ||
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
-    "6285111399962";
+      company?.nomor_whatsapp ||
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER
+  );
+  const companyLogoUrl = resolveAbsoluteUrl(company?.logo_url, "/logo-jm.webp");
 
   const heroTitle =
     pageSetting?.hero_title || "Bekerja Nyaman, Gaji Utuh, dan Dilindungi Lembaga Resmi Berizin.";
@@ -92,7 +97,7 @@ export default async function LowonganKerjaHubPage() {
     "Jl. Gunung Balong III No.78, RT.11/RW.4, Lb. Bulus, Kec. Cilandak, Kota Jakarta Selatan, DKI Jakarta 12440";
   const hours = company?.jam_operasional || "Senin - Sabtu (08.00 – 17.00 WIB)";
 
-  // Format jobs array into JobSchemaInput for Evergreen Schema component
+  // Format jobs array into JobSchemaInput for JobPosting schema
   const jobSchemaInputs: JobSchemaInput[] = jobs.map((job) => ({
     title: job.title,
     description: job.description,
@@ -101,8 +106,8 @@ export default async function LowonganKerjaHubPage() {
     employmentType: "FULL_TIME",
     hiringOrganization: {
       name: companyName,
-      sameAs: "https://pekerjarumahtangga.com",
-      logo: `https://pekerjarumahtangga.com${company?.logo_url || "/logo-jm.webp"}`,
+      sameAs: SITE_CONFIG.url,
+      logo: companyLogoUrl,
     },
     jobLocation: {
       addressLocality: "Jakarta",
@@ -116,7 +121,7 @@ export default async function LowonganKerjaHubPage() {
       unitText: "MONTH",
     },
     directApply: true,
-    applyUrl: `https://pekerjarumahtangga.com/lowongan-kerja/${job.slug}`,
+    applyUrl: `${SITE_CONFIG.url}/lowongan-kerja/${job.slug}`,
   }));
 
   const candidateBenefits = [

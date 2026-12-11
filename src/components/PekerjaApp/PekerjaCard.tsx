@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Briefcase, MapPin, ShieldCheck, Star } from "lucide-react";
 import slugify from "slugify";
 import { useRouter } from "next/navigation";
+import { FALLBACK_WORKER_IMAGE } from "@/lib/siteConfig";
 
 export type PekerjaProps = {
   id: number;
@@ -58,7 +59,7 @@ export default function PekerjaCard({ pekerja }: { pekerja: PekerjaProps }) {
     strict: true,
   });
 
-  const displayFoto = pekerja.fotoUrl || pekerja.foto_url || "/Image/placeholder.png";
+  const displayFoto = pekerja.fotoUrl || pekerja.foto_url || FALLBACK_WORKER_IMAGE;
 
   const getStatusClass = () => {
     switch (pekerja.status) {
@@ -120,18 +121,18 @@ export default function PekerjaCard({ pekerja }: { pekerja: PekerjaProps }) {
             )}
           </div>
 
-          <p className="text-xs font-sans text-on-surface-variant/80 flex items-center gap-1 mb-3">
-            <MapPin className="w-3.5 h-3.5 text-[#0B4F42]" />
+          <p className="text-xs font-sans text-[#404945] flex items-center gap-1 mb-3">
+            <MapPin className="w-3.5 h-3.5 text-[#0B4F42]" aria-hidden="true" />
             <span>{pekerja.lokasi || "Jakarta & Sekitarnya"}</span>
           </p>
 
-          <div className="flex flex-wrap gap-2 text-xs font-sans text-[#14201D]/80 mb-4">
+          <div className="flex flex-wrap gap-2 text-xs font-sans text-[#14201D] mb-4">
             <span className="bg-surface-container-low px-2.5 py-1 rounded-md flex items-center gap-1 border border-outline-variant/30">
-              <Briefcase className="w-3.5 h-3.5 text-[#0B4F42]" />
+              <Briefcase className="w-3.5 h-3.5 text-[#0B4F42]" aria-hidden="true" />
               Pengalaman {pekerja.pengalaman} Thn
             </span>
-            <span className="bg-[#EBF4E7] text-[#3E7B28] px-2.5 py-1 rounded-md flex items-center gap-1 border border-[#D5E8D0]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#3E7B28]" />
+            <span className="bg-[#EBF4E7] text-[#1F5312] px-2.5 py-1 rounded-md flex items-center gap-1 border border-[#D5E8D0] font-medium">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#1F5312]" aria-hidden="true" />
               Terverifikasi
             </span>
           </div>
@@ -139,7 +140,7 @@ export default function PekerjaCard({ pekerja }: { pekerja: PekerjaProps }) {
 
         <div className="pt-3 border-t border-outline-variant/20 flex items-center justify-between">
           <div>
-            <span className="text-[10px] uppercase font-bold tracking-wider text-on-surface-variant/70 block">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#404945] block">
               Ekspektasi Gaji
             </span>
             <span className="font-sans text-sm font-bold text-[#0B4F42]">

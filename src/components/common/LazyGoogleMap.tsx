@@ -18,7 +18,7 @@ export default function LazyGoogleMap({
   staticImageSrc = "/maps-placeholder.webp",
   locationName = "Lokasi Kantor Operasional",
   className = "w-full h-full min-h-[380px] lg:min-h-[460px]",
-  priority = true,
+  priority = false,
   address = "Jl. Gunung Balong III No.78, RT.11/RW.4, Lb. Bulus, Kec. Cilandak, Kota Jakarta Selatan, DKI Jakarta 12440",
 }: LazyGoogleMapProps) {
   const [isInteractive, setIsInteractive] = useState(false);
@@ -59,8 +59,8 @@ export default function LazyGoogleMap({
         alt={`Peta statis ${locationName}`}
         fill
         priority={priority}
-        loading="eager"
-        fetchPriority="high"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
         className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
         sizes="(max-width: 768px) 100vw, 800px"
         quality={60}

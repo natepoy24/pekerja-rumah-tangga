@@ -143,7 +143,9 @@ export default function JobFormClient({ initialJob, isEdit = false }: JobFormCli
                 placeholder="asisten-rumah-tangga"
                 className="w-full px-4 py-3 rounded-xl border border-outline-variant/50 focus:border-[#0B4F42] focus:ring-1 focus:ring-[#0B4F42] outline-none text-sm font-sans font-mono"
               />
-              <p className="text-[11px] text-on-surface-variant mt-1">Kosongkan jika ingin dibuat otomatis dari judul.</p>
+              <p className="text-[11px] text-on-surface-variant mt-1">
+                Kosongkan untuk dibuat otomatis dari judul. Hanya huruf kecil &amp; tanda hubung (otomatis dinormalisasi saat disimpan).
+              </p>
             </div>
           </div>
 
@@ -341,9 +343,12 @@ export default function JobFormClient({ initialJob, isEdit = false }: JobFormCli
               type="text"
               name="meta_title"
               defaultValue={initialJob?.meta_title || ""}
-              placeholder="Lowongan Kerja Asisten Rumah Tangga (ART) Resmi Gaji Utuh"
+              placeholder="Lowongan Asisten Rumah Tangga Resmi Jakarta"
               className="w-full px-4 py-3 rounded-xl border border-outline-variant/50 focus:border-[#0B4F42] focus:ring-1 focus:ring-[#0B4F42] outline-none text-sm font-sans"
             />
+            <p className="text-[11px] text-on-surface-variant mt-1">
+              Idealnya &le;45 karakter (template otomatis menambahkan &ldquo; | Jasa Mandiri&rdquo;) atau maks. 60 karakter tanpa suffix. Jangan tulis ulang nama brand.
+            </p>
           </div>
 
           <div>
@@ -354,9 +359,12 @@ export default function JobFormClient({ initialJob, isEdit = false }: JobFormCli
               name="meta_description"
               rows={2}
               defaultValue={initialJob?.meta_description || ""}
-              placeholder="Lowongan kerja ART resmi penempatan Jabodetabek. Gaji utuh Rp2-4 juta/bulan..."
+              placeholder="Lowongan kerja ART resmi penempatan Jabodetabek. Gaji utuh Rp2,5-4 juta/bulan, makan & tempat tinggal gratis, kontrak aman..."
               className="w-full px-4 py-3 rounded-xl border border-outline-variant/50 focus:border-[#0B4F42] focus:ring-1 focus:ring-[#0B4F42] outline-none text-sm font-sans"
             />
+            <p className="text-[11px] text-on-surface-variant mt-1">
+              Idealnya 120&ndash;158 karakter ringkas tentang posisi, kisaran gaji, dan penempatan. Hindari menempel teks broadcast WhatsApp panjang.
+            </p>
           </div>
         </div>
 

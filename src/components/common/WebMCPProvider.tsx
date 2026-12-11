@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, normalizeWhatsAppNumber } from "@/lib/siteConfig";
 
 // Type definition following Chrome WebMCP specification
 // https://developer.chrome.com/docs/ai/webmcp
@@ -99,7 +99,7 @@ export default function WebMCPProvider() {
             kategori: {
               type: "string",
               description: "Kategori profesi yang diinginkan",
-              enum: ["Semua", "Asisten Rumah Tangga", "Baby Sitter", "Perawat Lansia", "Supir", "Tukang Kebun"],
+              enum: ["Semua", "Asisten Rumah Tangga", "Baby Sitter", "Perawat Lansia"],
             },
             keahlian: {
               type: "string",
@@ -108,7 +108,7 @@ export default function WebMCPProvider() {
             status: {
               type: "string",
               description: "Status ketersediaan kandidat",
-              enum: ["Semua", "Tersedia", "Dipesan"],
+              enum: ["Semua", "Tersedia", "Akan Tersedia"],
             },
           },
         },
@@ -168,20 +168,20 @@ export default function WebMCPProvider() {
               layanan: "Asisten Rumah Tangga (ART)",
               tugas: "Membersihkan hunian, mencuci, menyetrika, memasak hidangan keluarga, dan belanja kebutuhan harian.",
               tipe: "Menginap (Live-in) atau Pulang-Pergi (Live-out)",
-              kisaranGaji: "Rp 2.200.000 - Rp 3.200.000 / bulan",
-              url: "https://pekerjarumahtangga.com/layanan/art",
+              kisaranGaji: "Rp 2.000.000 - Rp 4.000.000+ / bulan",
+              url: `${SITE_CONFIG.url}/layanan/art`,
             },
             baby_sitter: {
               layanan: "Baby Sitter & Nanny (Pengasuh Anak)",
               tugas: "Perawatan bayi newborn hingga balita, sterilisasi alat makan, penyusunan MPASI sehat, stimulasi tumbuh kembang, dan P3K.",
-              kisaranGaji: "Rp 2.800.000 - Rp 4.500.000 / bulan",
-              url: "https://pekerjarumahtangga.com/layanan/baby-sitter",
+              kisaranGaji: "Rp 2.800.000 - Rp 5.500.000+ / bulan",
+              url: `${SITE_CONFIG.url}/layanan/baby-sitter`,
             },
             perawat_lansia: {
               layanan: "Perawat Lansia (Caregiver)",
               tugas: "Pendampingan mobilitas, pemberian obat teratur, pengukuran tanda vital rutin, perawatan pasien mandiri hingga tirah baring (bedridden).",
-              kisaranGaji: "Rp 3.200.000 - Rp 5.500.000 / bulan",
-              url: "https://pekerjarumahtangga.com/layanan/perawat-lansia",
+              kisaranGaji: "Rp 3.000.000 - Rp 6.500.000+ / bulan",
+              url: `${SITE_CONFIG.url}/layanan/perawat-lansia`,
             },
             garansi_pergantian: {
               kebijakan: "Garansi Pergantian Tenaga Kerja",
@@ -227,11 +227,11 @@ export default function WebMCPProvider() {
           untrustedContentHint: false,
         },
         execute: async ({ layanan, catatan }) => {
-          const waNumber = SITE_CONFIG.whatsappPrimary.replace(/\D/g, "");
+          const waNumber = normalizeWhatsAppNumber(SITE_CONFIG.whatsappPrimary);
           const text = encodeURIComponent(
             `Halo ${SITE_CONFIG.name}, saya ingin berkonsultasi mengenai penempatan ${layanan}.\nCatatan kebutuhan: ${catatan || "-"}\nMohon informasi profil kandidat yang siap kerja. Terima kasih!`
           );
-          const waUrl = `https://wa.me/62${waNumber.startsWith("0") ? waNumber.slice(1) : waNumber}?text=${text}`;
+          const waUrl = `https://wa.me/${waNumber}?text=${text}`;
 
           if (typeof window !== "undefined") {
             window.open(waUrl, "_blank", "noopener,noreferrer");
@@ -320,7 +320,7 @@ export default function WebMCPProvider() {
       },
       {
         "@type": "CommunicateAction",
-        "target": `https://wa.me/62${SITE_CONFIG.whatsappPrimary.replace(/\D/g, "")}`,
+        "target": `https://wa.me/${normalizeWhatsAppNumber(SITE_CONFIG.whatsappPrimary)}`,
         "name": "hubungi_konsultan_whatsapp",
       },
     ],

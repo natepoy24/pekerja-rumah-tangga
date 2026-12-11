@@ -10,6 +10,7 @@ import TagSelector from "@/components/ArtikelApp/TagSelector";
 import SeoMetadataForm from "@/components/ArtikelApp/SeoMetadataForm";
 import ImageZoomModal from "@/components/ui/ImageZoomModal";
 import { ArrowLeft, Save, Eye, ZoomIn } from "lucide-react";
+import { FALLBACK_ARTICLE_IMAGE } from "@/lib/siteConfig";
 
 const LexicalEditor = dynamic(() => import("@/components/ArtikelApp/LexicalEditor"), {
   ssr: false,
@@ -89,7 +90,7 @@ export default function TambahArtikelPage() {
       return;
     }
 
-    const previewData = { judul, konten, gambarUrl: coverPreview || "/Image/placeholder.png" };
+    const previewData = { judul, konten, gambarUrl: coverPreview || FALLBACK_ARTICLE_IMAGE };
     sessionStorage.setItem("articlePreview", JSON.stringify(previewData));
     window.open("/admin/dashboard/artikel/preview", "_blank");
   };

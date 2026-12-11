@@ -28,7 +28,17 @@ import {
   generateBreadcrumbSchema,
   generateFAQSchema,
 } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import {
+  SITE_CONFIG,
+  normalizeWhatsAppNumber,
+  resolveAbsoluteUrl,
+} from "@/lib/siteConfig";
+import {
+  buildMetaDescription,
+  buildPageTitle,
+  parseKeywords,
+  resolveRenderedTitle,
+} from "@/lib/seo/metadata";
 
 const FaqSection = dynamic(() => import("@/components/common/FaqSection"), {
   loading: () => (
@@ -45,13 +55,15 @@ export async function generateMetadata(): Promise<Metadata> {
   ]);
 
   const companyName = company.nama_perusahaan || SITE_CONFIG.name;
-  const title =
-    setting.meta_title ||
-    `Penyalur Perawat & Pendamping Lansia Resmi | ${companyName}`;
-  const description =
-    setting.meta_description ||
-    "Penyalur perawat lansia dan caregiver profesional berizin Disnaker. Perawatan sabar, pengawasan jadwal obat, pendampingan mobilitas, dan garansi resmi.";
-  const ogImage = setting.og_image || setting.hero_image || "/perawat-lansia.webp";
+  const rawTitle = setting.meta_title || "Penyalur Perawat & Pendamping Lansia Resmi";
+  const renderedTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    setting.meta_description,
+    "Penyalur perawat lansia dan caregiver profesional berizin Disnaker. Perawatan sabar, pengawasan jadwal obat, pendampingan mobilitas, dan garansi resmi."
+  );
+  const ogImage = resolveAbsoluteUrl(
+    setting.og_image || setting.hero_image || "/perawat-lansia.webp"
+  );
 
   const defaultKeywords = [
     "penyalur perawat lansia resmi",
@@ -61,21 +73,19 @@ export async function generateMetadata(): Promise<Metadata> {
     "yayasan perawat lansia",
   ];
 
-  const keywords = setting.keywords
-    ? setting.keywords.split(",").map((k: string) => k.trim())
-    : defaultKeywords;
+  const keywords = parseKeywords(setting.keywords) || defaultKeywords;
 
   return {
-    title,
+    title: buildPageTitle(rawTitle),
     description,
     keywords,
     alternates: {
       canonical: `${SITE_CONFIG.url}/layanan/perawat-lansia`,
     },
     openGraph: {
-      title,
+      title: renderedTitle,
       description,
-      images: [{ url: ogImage, alt: setting.hero_image_alt || title }],
+      images: [{ url: ogImage, alt: setting.hero_image_alt || renderedTitle }],
       url: `${SITE_CONFIG.url}/layanan/perawat-lansia`,
       siteName: companyName,
       locale: "id_ID",
@@ -95,7 +105,9 @@ export default async function PerawatLansiaLayananPage() {
   ]);
 
   const companyName = company.nama_perusahaan || SITE_CONFIG.name;
-  const waNumber = company.nomor_whatsapp || SITE_CONFIG.whatsappPrimary;
+  const waNumber = normalizeWhatsAppNumber(
+    company.nomor_whatsapp || SITE_CONFIG.whatsappPrimary
+  );
 
   const waHeroConsultUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
     `Halo ${companyName}, saya ingin konsultasi mengenai layanan perawat & pendamping lansia untuk orang tua kami.`
@@ -638,6 +650,7 @@ export default async function PerawatLansiaLayananPage() {
           items={pageSetting?.faqs}
           whatsappNumber={waNumber}
           companyName={companyName}
+          emitSchema={false}
         />
       </section>
 

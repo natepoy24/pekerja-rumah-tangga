@@ -19,14 +19,20 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { getCompanyIdentity } from "@/lib/settings";
-import { getJobBySlug } from "@/lib/jobs";
+import { getJobBySlug, getJobSlugs } from "@/lib/jobs";
 import EvergreenJobJsonLd from "@/components/seo/EvergreenJobJsonLd";
 import JsonLd from "@/components/seo/JsonLd";
 import { generateBreadcrumbSchema } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, normalizeWhatsAppNumber } from "@/lib/siteConfig";
+import { buildPageTitle, buildMetaDescription, resolveRenderedTitle } from "@/lib/seo/metadata";
 import type { JobSchemaInput } from "@/types/job-schema";
 
 export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const slugs = await getJobSlugs();
+  return slugs.map((slug) => ({ slug }));
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -41,15 +47,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!job || job.is_active === false) {
     return {
-      title: `Lowongan Tidak Ditemukan | ${SITE_CONFIG.name}`,
+      title: buildPageTitle("Lowongan Tidak Ditemukan"),
+      robots: { index: false, follow: false },
     };
   }
 
-  const title =
-    job.meta_title || `${job.title} | Lowongan Kerja Resmi ${SITE_CONFIG.name}`;
-  const description =
-    job.meta_description ||
-    `${job.description.slice(0, 150)}... Gaji ${job.salary_display}, asrama & makan gratis, tanpa potongan calo.`;
+  const rawTitle = job.meta_title || `Lowongan ${job.title}`;
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    job.meta_description,
+    `${job.description} Gaji ${job.salary_display}, asrama & makan gratis, tanpa potongan calo.`
+  );
   const ogImage = SITE_CONFIG.logo;
 
   return {
@@ -66,13 +75,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       canonical: `${SITE_CONFIG.url}/lowongan-kerja/${job.slug}`,
     },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url: `${SITE_CONFIG.url}/lowongan-kerja/${job.slug}`,
       siteName: company.nama_perusahaan || SITE_CONFIG.name,
       type: "website",
       locale: "id_ID",
-      images: [{ url: ogImage, alt: title }],
+      images: [{ url: ogImage, alt: ogTitle }],
     },
   };
 }
@@ -87,11 +96,12 @@ export default async function JobDetailPage({ params }: PageProps) {
   if (!job || job.is_active === false) {
     notFound();
   }
-  const companyName = SITE_CONFIG.name;
-  const recruiterWa =
+  const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
+  const recruiterWa = normalizeWhatsAppNumber(
     process.env.NEXT_PUBLIC_RECRUITER_WHATSAPP_NUMBER ||
-    company?.nomor_whatsapp ||
-    SITE_CONFIG.whatsappPrimary;
+      company?.nomor_whatsapp ||
+      SITE_CONFIG.whatsappPrimary
+  );
 
   const waApplyUrl = `https://wa.me/${recruiterWa}?text=${encodeURIComponent(
     `Halo ${companyName}, saya ingin melamar posisi: ${job.title}. Mohon informasi alur pendaftaran selanjutnya.`

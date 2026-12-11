@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { Home, Users, ArrowLeft, MessageSquare, Compass } from "lucide-react";
+import { Home, Users, MessageSquare, Compass } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, normalizeWhatsAppNumber } from "@/lib/siteConfig";
 
 export default function NotFound() {
   return (
@@ -41,16 +40,16 @@ export default function NotFound() {
 
         {/* Quick WhatsApp Support */}
         <div className="pt-6 border-t border-[#D5E8D0]">
-          <p className="text-xs text-gray-500 mb-2">
+          <p className="text-xs text-[#404945] mb-2">
             Butuh bantuan menemukan kandidat pekerja atau informasi layanan?
           </p>
           <a
-            href={`https://wa.me/${SITE_CONFIG.whatsappPrimary}?text=${encodeURIComponent(`Halo ${SITE_CONFIG.name}, saya mencari informasi pekerja rumah tangga.`)}`}
+            href={`https://wa.me/${normalizeWhatsAppNumber(SITE_CONFIG.whatsappPrimary)}?text=${encodeURIComponent(`Halo ${SITE_CONFIG.name}, saya mencari informasi pekerja rumah tangga.`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B4F42] hover:text-[#3E7B28] transition-colors"
           >
-            <MessageSquare className="w-3.5 h-3.5" />
+            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Hubungi Konsultan Kami via WhatsApp</span>
           </a>
         </div>

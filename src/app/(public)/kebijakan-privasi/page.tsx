@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ShieldCheck, Lock, FileText, CheckCircle2, ChevronRight, Mail, Phone, MapPin } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/siteConfig";
 import { getCompanyIdentity } from "@/lib/settings";
+import { buildPageTitle, buildMetaDescription, resolveRenderedTitle } from "@/lib/seo/metadata";
 import JsonLd from "@/components/seo/JsonLd";
 import { generateBreadcrumbSchema } from "@/lib/seo/schemaGenerator";
 
@@ -12,16 +13,20 @@ export async function generateMetadata(): Promise<Metadata> {
   const company = await getCompanyIdentity();
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
   const canonicalUrl = `${SITE_CONFIG.url}/kebijakan-privasi`;
+  const rawTitle = "Kebijakan Privasi & Perlindungan Data";
+  const description = buildMetaDescription(
+    `Kebijakan Privasi ${companyName}. Pelajari bagaimana kami melindungi data pribadi majikan dan pekerja sesuai UU No. 27 Tahun 2022 (UU PDP).`
+  );
 
   return {
-    title: `Kebijakan Privasi | ${companyName}`,
-    description: `Kebijakan Privasi ${companyName}. Pelajari bagaimana kami melindungi data pribadi majikan dan pekerja sesuai UU No. 27 Tahun 2022 (UU PDP).`,
+    title: buildPageTitle(rawTitle),
+    description,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `Kebijakan Privasi | ${companyName}`,
-      description: `Komitmen perlindungan data dan privasi majikan serta tenaga kerja rumah tangga di ${companyName}.`,
+      title: resolveRenderedTitle(rawTitle),
+      description,
       url: canonicalUrl,
       siteName: companyName,
       locale: "id_ID",
@@ -77,7 +82,7 @@ export default async function KebijakanPrivasiPage() {
       </section>
 
       {/* Content Section */}
-      <main className="max-w-4xl mx-auto px-6 md:px-8 py-12 md:py-16">
+      <div className="max-w-4xl mx-auto px-6 md:px-8 py-12 md:py-16">
         <div className="bg-white rounded-2xl p-8 md:p-12 border border-[#D5E8D0] shadow-sm space-y-10 text-[#2D3748] text-sm md:text-base leading-relaxed font-sans">
 
           {/* Section 1 */}
@@ -226,7 +231,7 @@ export default async function KebijakanPrivasiPage() {
           </section>
 
         </div>
-      </main>
+      </div>
     </div>
   );
 }

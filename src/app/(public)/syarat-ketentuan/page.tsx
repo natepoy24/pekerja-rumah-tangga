@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Scale, CheckCircle2, ChevronRight, FileText, AlertCircle, Phone, Mail, MapPin } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/siteConfig";
 import { getCompanyIdentity } from "@/lib/settings";
+import { buildPageTitle, buildMetaDescription, resolveRenderedTitle } from "@/lib/seo/metadata";
 import JsonLd from "@/components/seo/JsonLd";
 import { generateBreadcrumbSchema } from "@/lib/seo/schemaGenerator";
 
@@ -12,16 +13,20 @@ export async function generateMetadata(): Promise<Metadata> {
   const company = await getCompanyIdentity();
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
   const canonicalUrl = `${SITE_CONFIG.url}/syarat-ketentuan`;
+  const rawTitle = "Syarat & Ketentuan Kontrak Kerja PRT";
+  const description = buildMetaDescription(
+    `Syarat dan Ketentuan layanan penyaluran Pekerja Rumah Tangga (PRT), Baby Sitter, dan Perawat Lansia resmi di ${companyName}.`
+  );
 
   return {
-    title: `Syarat dan Ketentuan | ${companyName}`,
-    description: `Syarat dan Ketentuan Layanan Penyaluran Pekerja Rumah Tangga (PRT), Baby Sitter, dan Perawat Lansia di ${companyName}.`,
+    title: buildPageTitle(rawTitle),
+    description,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `Syarat dan Ketentuan | ${companyName}`,
-      description: `Ketentuan resmi kontrak kerja, garansi penggantian, dan hak kewajiban majikan di ${companyName}.`,
+      title: resolveRenderedTitle(rawTitle),
+      description,
       url: canonicalUrl,
       siteName: companyName,
       locale: "id_ID",
@@ -77,7 +82,7 @@ export default async function SyaratKetentuanPage() {
       </section>
 
       {/* Content Section */}
-      <main className="max-w-4xl mx-auto px-6 md:px-8 py-12 md:py-16">
+      <div className="max-w-4xl mx-auto px-6 md:px-8 py-12 md:py-16">
         <div className="bg-white rounded-2xl p-8 md:p-12 border border-[#D5E8D0] shadow-sm space-y-10 text-[#2D3748] text-sm md:text-base leading-relaxed font-sans">
 
           {/* Section 1 */}
@@ -221,7 +226,7 @@ export default async function SyaratKetentuanPage() {
           </section>
 
         </div>
-      </main>
+      </div>
     </div>
   );
 }

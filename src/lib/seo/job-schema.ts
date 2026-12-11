@@ -13,8 +13,8 @@ const DEFAULT_ORGANIZATION: HaringOrganization = {
 };
 
 const DEFAULT_LOCATION: JobLocationAddress = {
-  streetAddress: "Jl. Gunung Balon III No.78, RT.11/RW.4",
-  addressLocality: "Lebak bulus, Cilandak, Jakarta Selatan",
+  streetAddress: "Jl. Gunung Balong III No.78, RT.11/RW.4",
+  addressLocality: "Lebak Bulus, Cilandak, Jakarta Selatan",
   addressRegion: "DKI Jakarta",
   postalCode: "12440",
   addressCountry: "ID",
@@ -35,28 +35,20 @@ export function calculateEvergreenDates(
   const validityDays = validityDaysInput ?? 30;
   const nowMs = Date.now();
 
-  const validThroughDate = new Date(nowMs + validityDays * 24 * 60 * 60 * 1000);
-  const validThrough = validThroughDate.toISOString();
+  let parsedDate =
+    typeof datePostedInput === "string"
+      ? new Date(datePostedInput)
+      : datePostedInput;
 
-  const maxAgeMs = 30 * 24 * 60 * 60 * 1000;
-  let finalDatePosted: string;
-
-  if (datePostedInput) {
-    const parsedDate =
-      typeof datePostedInput === "string"
-        ? new Date(datePostedInput)
-        : datePostedInput;
-
-    const ageMs = nowMs - parsedDate.getTime();
-
-    if (isNaN(parsedDate.getTime()) || ageMs > maxAgeMs || ageMs < 0) {
-      finalDatePosted = new Date(nowMs - 3 * 24 * 60 * 60 * 1000).toISOString();
-    } else {
-      finalDatePosted = parsedDate.toISOString();
-    }
-  } else {
-    finalDatePosted = new Date(nowMs - 3 * 24 * 60 * 60 * 1000).toISOString();
+  if (!parsedDate || isNaN(parsedDate.getTime())) {
+    parsedDate = new Date(nowMs);
   }
+
+  const finalDatePosted = parsedDate.toISOString();
+  const baseValidFrom = Math.max(nowMs, parsedDate.getTime());
+  const validThrough = new Date(
+    baseValidFrom + validityDays * 24 * 60 * 60 * 1000
+  ).toISOString();
 
   return { datePosted: finalDatePosted, validThrough };
 }
@@ -92,8 +84,8 @@ export function generateEvergreenJobSchema(
     hiringOrganization: {
       "@type": "Organization",
       name: org.name,
-      sameAs: org.sameAs || "https://pekerjarumahtangga.com",
-      logo: org.logo || "https://pekerjarumahtangga.com/logo.png",
+      sameAs: org.sameAs || SITE_CONFIG.url,
+      logo: org.logo || SITE_CONFIG.logo,
     },
     jobLocation: {
       "@type": "Place",

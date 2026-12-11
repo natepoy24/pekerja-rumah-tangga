@@ -40,7 +40,7 @@ export default function ArticlePreviewPage() {
       <div className="bg-amber-50 border-b border-amber-200 py-3 text-center text-xs font-semibold text-amber-800 sticky top-20 z-40">
         Mode Pratinjau Draft Artikel — Konten ini belum secara resmi dipublikasikan di database.
       </div>
-      <ArticleRenderer article={previewArticle} />
+      <ArticleRenderer article={previewArticle} isPreview />
     </div>
   );
 }

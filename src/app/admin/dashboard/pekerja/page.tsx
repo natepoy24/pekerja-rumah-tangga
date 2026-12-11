@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import DeleteButton from "@/components/PekerjaApp/DeleteButton";
 import slugify from "slugify";
 import { UserPlus, Eye, Edit, Search } from "lucide-react";
+import { FALLBACK_WORKER_IMAGE } from "@/lib/siteConfig";
 
 interface Pekerja {
   id: number;
@@ -185,7 +186,7 @@ export default function DaftarPekerjaAdminPage() {
                 ) : filteredWorkers.length > 0 ? (
                   filteredWorkers.map((worker) => {
                     const catSlug = slugify(worker.kategori || "art", { lower: true, strict: true });
-                    const foto = worker.fotoUrl || worker.foto_url || "/Image/placeholder.png";
+                    const foto = worker.fotoUrl || worker.foto_url || FALLBACK_WORKER_IMAGE;
 
                     return (
                       <tr key={worker.id} className="hover:bg-surface-container-low/50 transition-colors">

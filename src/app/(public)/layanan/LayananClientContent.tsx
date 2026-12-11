@@ -1,8 +1,5 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "framer-motion";
 import {
   ShieldCheck,
   Home,
@@ -15,21 +12,12 @@ import {
   RefreshCw,
   PhoneCall,
   CheckCircle2,
-  ChevronDown,
-  Sparkles,
-  UserCheck,
   Building2,
-  Clock,
-  Heart,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { PageSetting, CompanyIdentity } from "@/lib/settings";
-import { SITE_CONFIG } from "@/lib/siteConfig";
-import dynamic from "next/dynamic";
-
-const FaqSection = dynamic(() => import("@/components/common/FaqSection"), {
-  loading: () => <div className="h-64 animate-pulse bg-surface-container rounded-2xl" />,
-});
+import { SITE_CONFIG, FALLBACK_ARTICLE_IMAGE, normalizeWhatsAppNumber } from "@/lib/siteConfig";
+import FaqSection from "@/components/common/FaqSection";
 
 interface LayananClientContentProps {
   pageSetting?: PageSetting;
@@ -37,26 +25,21 @@ interface LayananClientContentProps {
 }
 
 export function LayananClientContent({ pageSetting, company }: LayananClientContentProps) {
-  const waNumber = company?.nomor_whatsapp || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6285111399962";
+  const waNumber = normalizeWhatsAppNumber(
+    company?.nomor_whatsapp || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER
+  );
   const heroTitle = pageSetting?.hero_title || "Tiga Pilar Pendampingan Rumah Tangga untuk Ketenangan Keluarga Anda.";
   const heroSubtitle =
     pageSetting?.hero_subtitle ||
     "Dari tata kelola hunian yang bersih, pengasuhan balita penuh kasih, hingga pendampingan lansia bermartabat. Seluruh tenaga kerja telah melewati kurasi identitas, skrining medis, dan berpayung hukum resmi sejak 2010.";
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
-  const heroImage = pageSetting?.hero_image || "/asisten-rumah-tangga.webp";
+  const heroImage = pageSetting?.hero_image || FALLBACK_ARTICLE_IMAGE;
   const heroImageAlt = pageSetting?.hero_image_alt || `Layanan Penempatan PRT ${companyName}`;
 
   const waMessage = encodeURIComponent(
     `Halo ${companyName}, saya ingin berkonsultasi mengenai kebutuhan layanan tenaga kerja rumah tangga untuk keluarga kami.`
   );
   const waUrl = `https://wa.me/${waNumber}?text=${waMessage}`;
-
-  const scrollToSection = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
-  };
 
   const serviceCards = [
     {
@@ -229,26 +212,22 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
 
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a
+              <Button
                 href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto"
+                variant="primary"
+                size="lg"
+                className="w-full sm:w-auto shadow-ambient group gap-2 text-base px-7 py-3.5"
               >
-                <Button
-                  variant="primary"
-                  size="lg"
-                  className="w-full sm:w-auto shadow-ambient group gap-2 text-base px-7 py-3.5"
-                >
-                  <PhoneCall className="w-5 h-5 text-white/90 group-hover:rotate-12 transition-transform duration-200" />
-                  <span>Konsultasi Kebutuhan Keluarga</span>
-                </Button>
-              </a>
+                <PhoneCall className="w-5 h-5 text-white/90 group-hover:rotate-12 transition-transform duration-200" />
+                <span>Konsultasi Kebutuhan Keluarga</span>
+              </Button>
 
               <Button
+                href="#matriks-perbandingan"
                 variant="secondary"
                 size="lg"
-                onClick={() => scrollToSection("matriks-perbandingan")}
                 className="w-full sm:w-auto gap-2 text-base px-7 py-3.5 border-brand-pine/80 hover:bg-brand-pine/5"
               >
                 <span>Bandingkan Semua Layanan ↓</span>
@@ -274,15 +253,11 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-10">
-            {serviceCards.map((card, index) => {
+            {serviceCards.map((card) => {
               const IconComp = card.icon;
               return (
-                <motion.div
+                <div
                   key={card.id}
-                  initial={{ opacity: 0, y: 25 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.15 }}
                   className="flex flex-col h-full bg-white/80 backdrop-blur-md rounded-2xl border border-brand-sage/20 p-6 sm:p-8 shadow-glass hover:shadow-ambient hover:-translate-y-1.5 transition-all duration-300 group"
                 >
                   {/* Top Badge */}
@@ -352,7 +327,7 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                     </Link>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -378,13 +353,7 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
           </div>
 
           {/* Desktop & Tablet Table */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="overflow-x-auto rounded-2xl border border-brand-sage/30 shadow-glass bg-white"
-          >
+          <div className="overflow-x-auto rounded-2xl border border-brand-sage/30 shadow-glass bg-white">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
                 <tr className="bg-brand-pine text-white">
@@ -433,7 +402,7 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
                   </td>
                   <td className="py-4 px-5">
                     <Link
-                      href="/layanan/asisten-rumah-tangga"
+                      href="/layanan/art"
                       className="inline-flex items-center gap-1.5 font-semibold text-brand-pine hover:text-brand-ruby transition-colors text-sm"
                     >
                       <span>Detail ART →</span>
@@ -458,7 +427,7 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
                 </tr>
               </tbody>
             </table>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -481,12 +450,8 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
             {safetyGuarantees.map((item, index) => {
               const IconComponent = item.icon;
               return (
-                <motion.div
+                <div
                   key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: index * 0.1 }}
                   className="p-6 rounded-2xl bg-brand-sage-tint border border-brand-sage/30 hover:border-brand-sage transition-all duration-300 flex flex-col justify-between group shadow-xs hover:shadow-glass"
                 >
                   <div>
@@ -505,7 +470,7 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
                     <ShieldCheck className="w-4 h-4" />
                     <span>Jaminan {companyName}</span>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -529,12 +494,8 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
             {bookingSteps.map((step, idx) => (
-              <motion.div
+              <div
                 key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: idx * 0.15 }}
                 className="relative bg-white rounded-2xl border border-brand-sage/25 p-6 sm:p-8 shadow-glass flex flex-col justify-between"
               >
                 <div>
@@ -559,7 +520,7 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
                   <CheckCircle2 className="w-4 h-4 text-brand-sage" />
                   <span>Proses Terverifikasi</span>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -571,13 +532,7 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
       {/* 6. BOTTOM CONVERSION CTA BANNER */}
       <section className="py-16 md:py-24 bg-surface-bright">
         <div className="max-w-container mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="rounded-3xl bg-brand-pine text-white p-8 sm:p-12 md:p-16 shadow-ambient relative overflow-hidden text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-8"
-          >
+          <div className="rounded-3xl bg-brand-pine text-white p-8 sm:p-12 md:p-16 shadow-ambient relative overflow-hidden text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-8">
             {/* Background Decorative Pattern */}
             <div className="absolute right-0 bottom-0 pointer-events-none opacity-10 translate-x-10 translate-y-10">
               <Building2 className="w-96 h-96 text-white" />
@@ -596,29 +551,28 @@ export function LayananClientContent({ pageSetting, company }: LayananClientCont
             </div>
 
             <div className="relative z-10 flex flex-col sm:flex-row md:flex-col lg:flex-row items-center gap-4 w-full md:w-auto shrink-0">
-              <a
+              <Button
                 href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto"
+                variant="compassionate"
+                size="lg"
+                className="w-full sm:w-auto gap-2.5 text-base px-6 py-3.5"
               >
-                <button className="w-full sm:w-auto inline-flex items-center justify-center font-medium transition-all duration-200 rounded-[8px] text-base px-6 py-3.5 bg-brand-ruby text-white hover:bg-brand-ruby/90 shadow-ruby active:scale-[0.98] gap-2.5 cursor-pointer">
-                  <PhoneCall className="w-5 h-5" />
-                  <span>Konsultasi Kebutuhan via WhatsApp</span>
-                </button>
-              </a>
+                <PhoneCall className="w-5 h-5" />
+                <span>Konsultasi Kebutuhan via WhatsApp</span>
+              </Button>
 
-              <Link href="/kontak" className="w-full sm:w-auto">
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  className="w-full sm:w-auto border border-white/40 text-white hover:bg-white/10 text-base px-6 py-3.5"
-                >
-                  <span>Kunjungi Kantor Operasional Kami</span>
-                </Button>
-              </Link>
+              <Button
+                href="/kontak"
+                variant="ghost"
+                size="lg"
+                className="w-full sm:w-auto border border-white/40 text-white hover:bg-white/10 text-base px-6 py-3.5"
+              >
+                <span>Kunjungi Kantor Operasional Kami</span>
+              </Button>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
     </div>

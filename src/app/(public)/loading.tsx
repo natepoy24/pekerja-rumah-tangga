@@ -1,6 +1,6 @@
 export default function PublicLoading() {
   return (
-    <main className="min-h-screen bg-[#FAFAF7] font-sans pt-28 pb-20">
+    <div className="min-h-screen bg-[#FAFAF7] font-sans pt-28 pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 animate-pulse">
         {/* Breadcrumb / Title Bar Skeleton */}
         <div className="space-y-3">
@@ -26,6 +26,6 @@ export default function PublicLoading() {
           ))}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

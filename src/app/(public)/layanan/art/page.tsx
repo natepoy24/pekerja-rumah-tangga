@@ -20,7 +20,8 @@ import {
   generateBreadcrumbSchema,
   generateFAQSchema,
 } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, resolveAbsoluteUrl, normalizeWhatsAppNumber } from "@/lib/siteConfig";
+import { buildPageTitle, buildMetaDescription, parseKeywords, resolveRenderedTitle } from "@/lib/seo/metadata";
 
 const FaqSection = dynamic(() => import("@/components/common/FaqSection"), {
   loading: () => <div className="h-64 animate-pulse bg-surface-container rounded-2xl" />,
@@ -30,31 +31,32 @@ export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const [setting, company] = await Promise.all([
-    getPageSetting("page_layanan_art"),
+    getPageSetting("page_art"),
     getCompanyIdentity(),
   ]);
 
-  const title =
-    setting.meta_title ||
-    `Jasa Asisten Rumah Tangga (ART) Resmi | ${SITE_CONFIG.name}`;
-  const description =
-    setting.meta_description ||
-    "Penyalur ART resmi berizin Disnaker. Sedia asisten rumah tangga menginap & pulang-pergi yang terlatih, lolos uji medis, identitas jelas, dan bergaransi.";
-  const ogImage = setting.og_image || setting.hero_image || SITE_CONFIG.logo;
+  const rawTitle = setting.meta_title || "Penyalur Asisten Rumah Tangga (ART) Resmi";
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    setting.meta_description,
+    "Penyalur ART resmi berizin Disnaker. Sedia asisten rumah tangga menginap & pulang-pergi terlatih, lolos uji medis, dan bergaransi."
+  );
+  const ogImage = resolveAbsoluteUrl(setting.og_image || setting.hero_image, "/asisten-rumah-tangga.webp");
 
   return {
     title,
     description,
-    keywords: setting.keywords ? setting.keywords.split(",").map((k: string) => k.trim()) : undefined,
+    keywords: parseKeywords(setting.keywords),
     alternates: {
       canonical: `${SITE_CONFIG.url}/layanan/art`,
     },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
-      images: [{ url: ogImage, alt: setting.hero_image_alt || title }],
+      images: [{ url: ogImage, alt: setting.hero_image_alt || ogTitle }],
       url: `${SITE_CONFIG.url}/layanan/art`,
-      siteName: SITE_CONFIG.name,
+      siteName: company.nama_perusahaan || SITE_CONFIG.name,
       locale: "id_ID",
       type: "website",
     },
@@ -67,10 +69,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ArtLayananPage() {
   const [pageSetting, company] = await Promise.all([
-    getPageSetting("page_layanan_art"),
+    getPageSetting("page_art"),
     getCompanyIdentity(),
   ]);
-  const waNumber = company.nomor_whatsapp || SITE_CONFIG.whatsappPrimary;
+  const waNumber = normalizeWhatsAppNumber(company.nomor_whatsapp || SITE_CONFIG.whatsappPrimary);
 
   const serviceSchema = generateServiceSchema(
     "Asisten Rumah Tangga (ART)",
@@ -306,7 +308,7 @@ export default async function ArtLayananPage() {
         </div>
       </section>
 
-      <FaqSection items={pageSetting?.faqs} whatsappNumber={waNumber} companyName={company.nama_perusahaan} />
+      <FaqSection items={pageSetting?.faqs} whatsappNumber={waNumber} companyName={company.nama_perusahaan} emitSchema={false} />
 
       <section className="px-4 sm:px-6 lg:px-8 max-w-container mx-auto my-12">
         <div className="bg-brand-pine text-white rounded-2xl p-8 sm:p-12 text-center space-y-6">

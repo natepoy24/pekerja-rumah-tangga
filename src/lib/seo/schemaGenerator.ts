@@ -1,4 +1,4 @@
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, resolveAbsoluteUrl, FALLBACK_ARTICLE_IMAGE, FALLBACK_WORKER_IMAGE } from "@/lib/siteConfig";
 
 export function generateWebSiteSchema() {
   return {
@@ -25,6 +25,7 @@ export function generateOrganizationSchema() {
     "@type": "Organization",
     "@id": `${SITE_CONFIG.url}/#organization`,
     "name": SITE_CONFIG.name,
+    "alternateName": ["Jasa Mandiri Agency", "Jasa Mandiri", "PT Jasa Mandiri"],
     "legalName": SITE_CONFIG.legalName,
     "url": SITE_CONFIG.url,
     "logo": SITE_CONFIG.logo,
@@ -50,6 +51,7 @@ export function generateEmploymentAgencySchema() {
     "@type": ["EmploymentAgency", "LocalBusiness"],
     "@id": `${SITE_CONFIG.url}/#local`,
     "name": SITE_CONFIG.name,
+    "alternateName": ["Jasa Mandiri Agency", "Jasa Mandiri", "PT Jasa Mandiri"],
     "legalName": SITE_CONFIG.legalName,
     "image": SITE_CONFIG.image,
     "logo": SITE_CONFIG.logo,
@@ -71,6 +73,7 @@ export function generateEmploymentAgencySchema() {
       "longitude": SITE_CONFIG.geo.longitude
     },
     "openingHours": SITE_CONFIG.openingHours,
+    "hasMap": SITE_CONFIG.googleMapsUrl,
     "sameAs": SITE_CONFIG.social
   };
 }
@@ -241,7 +244,7 @@ export function generateProfileSchema(worker: {
   deskripsi?: string;
   status?: string;
 }) {
-  const imageUrl = worker.fotoUrl || worker.foto_url || SITE_CONFIG.logo;
+  const imageUrl = resolveAbsoluteUrl(worker.fotoUrl || worker.foto_url, FALLBACK_WORKER_IMAGE);
 
   return {
     "@context": "https://schema.org",
@@ -271,14 +274,22 @@ export function generateArticleSchema(article: {
   alt_gambar?: string;
   published_at?: string;
   created_at?: string;
+  updated_at?: string;
   focus_keyword?: string;
   secondary_keyword?: string;
   tags?: string;
 }) {
   const canonicalUrl = `${SITE_CONFIG.url}/artikel/${article.slug}`;
-  const imageUrl = article.gambar_url?.startsWith("http")
-    ? article.gambar_url
-    : `${SITE_CONFIG.url}${article.gambar_url || "/asisten-rumah-tangga.webp"}`;
+  const imageUrl = resolveAbsoluteUrl(article.gambar_url, FALLBACK_ARTICLE_IMAGE);
+
+  const publishedRaw = article.created_at || article.published_at || new Date().toISOString();
+  const modifiedRaw = article.updated_at || article.published_at || publishedRaw;
+  const publishedTime = Date.parse(publishedRaw);
+  const modifiedTime = Date.parse(modifiedRaw);
+  const safeModified =
+    !Number.isNaN(publishedTime) && !Number.isNaN(modifiedTime) && modifiedTime < publishedTime
+      ? publishedRaw
+      : modifiedRaw;
 
   const keywords = [article.focus_keyword, article.secondary_keyword, article.tags]
     .filter(Boolean)
@@ -290,8 +301,8 @@ export function generateArticleSchema(article: {
     "headline": article.meta_title || article.judul,
     "description": article.meta_description || `Artikel edukasi seputar ${article.judul} dari ${SITE_CONFIG.name}.`,
     "image": [imageUrl],
-    "datePublished": article.published_at || article.created_at,
-    "dateModified": article.created_at || article.published_at,
+    "datePublished": publishedRaw,
+    "dateModified": safeModified,
     "author": {
       "@type": "Organization",
       "name": SITE_CONFIG.name,

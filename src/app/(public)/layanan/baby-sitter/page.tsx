@@ -27,7 +27,17 @@ import {
   generateBreadcrumbSchema,
   generateFAQSchema,
 } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import {
+  SITE_CONFIG,
+  normalizeWhatsAppNumber,
+  resolveAbsoluteUrl,
+} from "@/lib/siteConfig";
+import {
+  buildMetaDescription,
+  buildPageTitle,
+  parseKeywords,
+  resolveRenderedTitle,
+} from "@/lib/seo/metadata";
 
 const FaqSection = dynamic(() => import("@/components/common/FaqSection"), {
   loading: () => (
@@ -44,13 +54,15 @@ export async function generateMetadata(): Promise<Metadata> {
   ]);
 
   const companyName = company.nama_perusahaan || SITE_CONFIG.name;
-  const title =
-    setting.meta_title ||
-    `Penyalur Baby Sitter Resmi & Terlatih | ${companyName}`;
-  const description =
-    setting.meta_description ||
-    "Penyalur baby sitter dan suster anak resmi berizin Disnaker. Pengasuh sabar, teruji medis, beretika, siap menginap atau pulang-pergi dengan garansi.";
-  const ogImage = setting.og_image || setting.hero_image || "/baby-sitter.webp";
+  const rawTitle = setting.meta_title || "Penyalur Baby Sitter Resmi & Terlatih";
+  const renderedTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    setting.meta_description,
+    "Penyalur baby sitter dan suster anak resmi berizin Disnaker. Pengasuh sabar, teruji medis, beretika, siap menginap atau pulang-pergi dengan garansi."
+  );
+  const ogImage = resolveAbsoluteUrl(
+    setting.og_image || setting.hero_image || "/baby-sitter.webp"
+  );
 
   const defaultKeywords = [
     "yayasan babysitter resmi",
@@ -60,21 +72,19 @@ export async function generateMetadata(): Promise<Metadata> {
     "suster bayi baru lahir",
   ];
 
-  const keywords = setting.keywords
-    ? setting.keywords.split(",").map((k: string) => k.trim())
-    : defaultKeywords;
+  const keywords = parseKeywords(setting.keywords) || defaultKeywords;
 
   return {
-    title,
+    title: buildPageTitle(rawTitle),
     description,
     keywords,
     alternates: {
       canonical: `${SITE_CONFIG.url}/layanan/baby-sitter`,
     },
     openGraph: {
-      title,
+      title: renderedTitle,
       description,
-      images: [{ url: ogImage, alt: setting.hero_image_alt || title }],
+      images: [{ url: ogImage, alt: setting.hero_image_alt || renderedTitle }],
       url: `${SITE_CONFIG.url}/layanan/baby-sitter`,
       siteName: companyName,
       locale: "id_ID",
@@ -94,7 +104,9 @@ export default async function BabySitterLayananPage() {
   ]);
 
   const companyName = company.nama_perusahaan || SITE_CONFIG.name;
-  const waNumber = company.nomor_whatsapp || SITE_CONFIG.whatsappPrimary;
+  const waNumber = normalizeWhatsAppNumber(
+    company.nomor_whatsapp || SITE_CONFIG.whatsappPrimary
+  );
 
   const waHeroConsultUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
     `Halo ${companyName}, saya ingin konsultasi mengenai layanan pengasuhan anak & bayi.`
@@ -636,6 +648,7 @@ export default async function BabySitterLayananPage() {
           items={pageSetting?.faqs}
           whatsappNumber={waNumber}
           companyName={companyName}
+          emitSchema={false}
         />
       </section>
 

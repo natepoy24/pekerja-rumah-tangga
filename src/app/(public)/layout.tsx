@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import WebMCPProvider from "@/components/common/WebMCPProvider";
 import { getCompanyIdentity } from "@/lib/settings";
 
 export default async function PublicLayout({
@@ -11,6 +12,7 @@ export default async function PublicLayout({
 
   return (
     <>
+      <WebMCPProvider />
       <Navbar company={company} />
       <main className="flex-grow pt-20">
         {children}

@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", "/llms.txt", "/llms-full.txt"],
-        disallow: ["/admin/", "/api/", "/(auth)/"],
+        disallow: ["/admin/", "/api/", "/login", "/register"],
       },
       // AI Crawlers & Answer Engines - Allow full indexing & citation for AEO readiness
       {
@@ -23,7 +23,7 @@ export default function robots(): MetadataRoute.Robots {
           "cohere-ai",
         ],
         allow: ["/", "/llms.txt", "/llms-full.txt"],
-        disallow: ["/admin/", "/api/"],
+        disallow: ["/admin/", "/api/", "/login", "/register"],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

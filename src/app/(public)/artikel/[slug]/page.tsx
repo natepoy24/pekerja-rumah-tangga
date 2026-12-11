@@ -1,52 +1,60 @@
-import { createPublicClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import ArticleRenderer from "@/components/ArtikelApp/ArticleRenderer";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import ArticleRenderer from "@/components/ArtikelApp/ArticleRenderer";
 import JsonLd from "@/components/seo/JsonLd";
 import { generateArticleSchema, generateBreadcrumbSchema } from "@/lib/seo/schemaGenerator";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, FALLBACK_ARTICLE_IMAGE, resolveAbsoluteUrl } from "@/lib/siteConfig";
+import { getArtikelBySlug, getPublishedArtikelSlugs } from "@/lib/artikel";
+import { buildPageTitle, buildMetaDescription, parseKeywords, resolveRenderedTitle } from "@/lib/seo/metadata";
 
 export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const slugs = await getPublishedArtikelSlugs();
+  return slugs.map((slug) => ({ slug }));
+}
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await props.params;
-  const supabase = createPublicClient();
-
-  const { data: article } = await supabase
-    .from("artikel")
-    .select("*")
-    .eq("slug", slug)
-    .single();
+  const article = await getArtikelBySlug(slug);
 
   if (!article) {
     return {
-      title: `Artikel Tidak Ditemukan | ${SITE_CONFIG.name}`,
+      title: buildPageTitle("Artikel Tidak Ditemukan"),
+      robots: { index: false, follow: false },
     };
   }
 
   const siteUrl = SITE_CONFIG.url;
   const canonicalUrl = `${siteUrl}/artikel/${article.slug}`;
 
-  const title = article.meta_title ? `${article.meta_title} | ${SITE_CONFIG.name}` : `${article.judul} | ${SITE_CONFIG.name}`;
-  const description =
-    article.meta_description ||
-    `Baca artikel edukasi seputar ${article.judul} dari ${SITE_CONFIG.name}.`;
+  const rawTitle = article.meta_title || article.judul;
+  const title = buildPageTitle(rawTitle);
+  const ogTitle = resolveRenderedTitle(rawTitle);
+  const description = buildMetaDescription(
+    article.meta_description,
+    `Panduan ${article.judul} resmi dari ${SITE_CONFIG.name}, penyalur PRT, Baby Sitter, dan Perawat Lansia berizin Disnaker.`
+  );
 
-  const imageUrl = article.gambar_url?.startsWith("http")
-    ? article.gambar_url
-    : `${siteUrl}${article.gambar_url || "/asisten-rumah-tangga.webp"}`;
-
+  const imageUrl = resolveAbsoluteUrl(article.gambar_url, FALLBACK_ARTICLE_IMAGE);
   const imageAlt = article.alt_gambar || article.judul;
 
   const keywords = [
-    article.focus_keyword,
-    ...(article.secondary_keyword ? article.secondary_keyword.split(",").map((s: string) => s.trim()) : []),
-    ...(article.tags ? article.tags.split(",").map((t: string) => t.trim()) : []),
-  ].filter(Boolean);
+    ...parseKeywords(article.focus_keyword) || [],
+    ...parseKeywords(article.secondary_keyword) || [],
+    ...parseKeywords(article.tags) || [],
+  ];
+
+  const publishedRaw = article.created_at || article.published_at;
+  const modifiedRaw = article.published_at || article.created_at;
+  const safeModified =
+    publishedRaw && modifiedRaw && Date.parse(modifiedRaw) < Date.parse(publishedRaw)
+      ? publishedRaw
+      : modifiedRaw;
 
   return {
     title,
@@ -55,15 +63,16 @@ export async function generateMetadata(props: {
     alternates: {
       canonical: canonicalUrl,
     },
+    robots: article.kategori ? { index: true, follow: true } : { index: false, follow: false },
     openGraph: {
-      title: article.meta_title || article.judul,
+      title: ogTitle,
       description,
       url: canonicalUrl,
       siteName: SITE_CONFIG.name,
       locale: "id_ID",
       type: "article",
-      publishedTime: article.published_at || article.created_at,
-      modifiedTime: article.created_at,
+      publishedTime: publishedRaw,
+      modifiedTime: safeModified,
       authors: [SITE_CONFIG.name],
       images: [
         {
@@ -76,7 +85,7 @@ export async function generateMetadata(props: {
     },
     twitter: {
       card: "summary_large_image",
-      title: article.meta_title || article.judul,
+      title: ogTitle,
       description,
       images: [imageUrl],
     },
@@ -87,15 +96,9 @@ export default async function ArtikelDetailPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const supabase = createPublicClient();
+  const article = await getArtikelBySlug(slug);
 
-  const { data: article, error } = await supabase
-    .from("artikel")
-    .select("*")
-    .eq("slug", slug)
-    .single();
-
-  if (error || !article) {
+  if (!article || !article.kategori) {
     notFound();
   }
 
@@ -107,7 +110,7 @@ export default async function ArtikelDetailPage(props: {
   ]);
 
   return (
-    <main className="min-h-screen bg-[#FAFAF7] font-sans pb-20 pt-28">
+    <div className="min-h-screen bg-[#FAFAF7] font-sans pb-20 pt-28">
       <JsonLd schema={[articleSchema, breadcrumbSchema]} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 mb-6">
@@ -121,7 +124,6 @@ export default async function ArtikelDetailPage(props: {
       </div>
 
       <ArticleRenderer article={article} />
-    </main>
+    </div>
   );
 }
-

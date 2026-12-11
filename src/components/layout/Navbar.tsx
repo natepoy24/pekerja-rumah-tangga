@@ -4,10 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
-import { Menu, X, Phone, ChevronDown, HeartHandshake, Baby, HeartPulse, LayoutDashboard, ArrowRight } from "lucide-react";
+import { Menu, X, Phone, ChevronDown, HeartHandshake, Baby, HeartPulse, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { CompanyIdentity } from "@/lib/settings";
-import { SITE_CONFIG } from "@/lib/siteConfig";
+import { SITE_CONFIG, normalizeWhatsAppNumber } from "@/lib/siteConfig";
 
 interface NavbarProps {
   company?: CompanyIdentity;
@@ -19,7 +19,9 @@ export function Navbar({ company }: NavbarProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
-  const waNumber = company?.nomor_whatsapp || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6285111399962";
+  const waNumber = normalizeWhatsAppNumber(
+    company?.nomor_whatsapp || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || SITE_CONFIG.whatsappPrimary
+  );
   const companyName = company?.nama_perusahaan || SITE_CONFIG.name;
   const subtagline = company?.subtagline || "Premium Domestic Care";
   const logoUrl = company?.logo_url || "/logo-jm.webp";
@@ -147,7 +149,7 @@ export function Navbar({ company }: NavbarProps) {
                           <p className="text-sm font-semibold text-[#14201D] group-hover/item:text-[#0B4F42]">
                             {item.label}
                           </p>
-                          <p className="text-xs text-on-surface-variant/80 mt-0.5 leading-snug">
+                          <p className="text-xs text-[#404945] mt-0.5 leading-snug">
                             {item.desc}
                           </p>
                         </div>
@@ -193,9 +195,16 @@ export function Navbar({ company }: NavbarProps) {
 
           {/* Desktop CTA */}
           <div className="hidden lg:flex items-center gap-3">
-            <Button href="/admin/dashboard" variant="ghost" size="sm" className="gap-1.5 text-xs text-[#0B4F42] hover:bg-[#EBF4E7]">
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>Dashboard</span>
+            <Button
+              href={`https://wa.me/${waNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="compassionate"
+              size="sm"
+              className="gap-1.5 text-xs"
+            >
+              <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Konsultasi WA</span>
             </Button>
           </div>
 
@@ -222,7 +231,7 @@ export function Navbar({ company }: NavbarProps) {
           </Link>
 
           <div className="space-y-1 pl-3 border-l-2 border-[#D5E8D0]">
-            <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant/70 block px-3 py-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#404945] block px-3 py-1">
               Layanan Utama
             </span>
             <Link
@@ -285,10 +294,6 @@ export function Navbar({ company }: NavbarProps) {
           </Link>
 
           <div className="flex flex-col gap-2.5 pt-2">
-            <Button href="/admin/dashboard" onClick={() => setIsOpen(false)} variant="ghost" className="w-full justify-center gap-2">
-              <LayoutDashboard className="w-4 h-4" />
-              <span>Dashboard Admin</span>
-            </Button>
             <Button
               href={`https://wa.me/${waNumber}`}
               target="_blank"
@@ -296,7 +301,7 @@ export function Navbar({ company }: NavbarProps) {
               variant="compassionate"
               className="w-full justify-center gap-2"
             >
-              <Phone className="w-4 h-4" />
+              <Phone className="w-4 h-4" aria-hidden="true" />
               <span>Konsultasi WA Sekarang</span>
             </Button>
           </div>

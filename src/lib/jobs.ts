@@ -1,5 +1,6 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/server";
-import { SITE_CONFIG } from "@/lib/siteConfig";
 
 export interface Job {
   id?: string;
@@ -54,7 +55,7 @@ export const DEFAULT_JOBS: Job[] = [
       "Kontrak kerja resmi berpayung hukum Kemenaker & Disnaker",
       "Pendampingan mediasi dan perlindungan keselamatan kerja",
     ],
-    meta_title: `Lowongan Kerja Asisten Rumah Tangga (ART) Resmi Gaji Utuh | ${SITE_CONFIG.name}`,
+    meta_title: "Lowongan Kerja ART Resmi Gaji Utuh",
     meta_description:
       "Lowongan kerja ART resmi penempatan Jabodetabek. Gaji utuh Rp2-4 juta/bulan, kamar pribadi, makan gratis 3x, tanpa potongan calo. Berizin Kemnaker.",
     is_active: true,
@@ -91,7 +92,7 @@ export const DEFAULT_JOBS: Job[] = [
       "Asrama transit nyaman selama proses interview majikan",
       "Jaminan perlindungan hukum dan jembatan komunikasi tim mediasi",
     ],
-    meta_title: `Lowongan Kerja Baby Sitter & Pengasuh Anak Resmi | ${SITE_CONFIG.name}`,
+    meta_title: "Lowongan Baby Sitter & Suster Anak Resmi",
     meta_description:
       "Lowongan kerja suster baby sitter dan nanny resmi. Gaji Rp3-5,5 juta/bulan, fasilitas menginap, bonus & THR, berizin Disnaker & Kemnaker.",
     is_active: true,
@@ -128,52 +129,86 @@ export const DEFAULT_JOBS: Job[] = [
       "Pembekalan fisioterapi ringan dan penanganan medis dasar",
       "Mediasi penuh dari lembaga resmi penyalur tenaga kerja",
     ],
-    meta_title: `Lowongan Kerja Perawat Lansia & Caregiver Resmi | ${SITE_CONFIG.name}`,
+    meta_title: "Lowongan Perawat Lansia & Caregiver Resmi",
     meta_description:
       "Lowongan perawat lansia dan suster jompo resmi. Gaji Rp3-6,5 juta/bulan, kamar pribadi, perlindungan hukum Kemnaker.",
     is_active: true,
   },
 ];
 
-export async function getJobs(): Promise<Job[]> {
-  try {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase
-      .from("jobs")
-      .select("*")
-      .eq("is_active", true)
-      .order("created_at", { ascending: true });
+const getCachedJobs = unstable_cache(
+  async (): Promise<Job[]> => {
+    try {
+      const supabase = createPublicClient();
+      const { data, error } = await supabase
+        .from("jobs")
+        .select("*")
+        .eq("is_active", true)
+        .order("created_at", { ascending: true });
 
-    if (error || !data || data.length === 0) {
+      if (error || !data || data.length === 0) {
+        return DEFAULT_JOBS;
+      }
+
+      return data as Job[];
+    } catch (err) {
+      console.error("Error fetching jobs from Supabase:", err);
       return DEFAULT_JOBS;
     }
+  },
+  ["jobs-list-v1"],
+  { revalidate: 3600, tags: ["jobs"] }
+);
 
-    return data as Job[];
-  } catch (err) {
-    console.error("Error fetching jobs from Supabase:", err);
-    return DEFAULT_JOBS;
-  }
-}
+export const getJobs = cache(async (): Promise<Job[]> => {
+  return getCachedJobs();
+});
 
-export async function getJobBySlug(slug: string): Promise<Job | null> {
-  try {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase
-      .from("jobs")
-      .select("*")
-      .eq("slug", slug)
-      .eq("is_active", true)
-      .single();
+const getCachedJobBySlug = unstable_cache(
+  async (slug: string): Promise<Job | null> => {
+    try {
+      const supabase = createPublicClient();
+      const { data, error } = await supabase
+        .from("jobs")
+        .select("*")
+        .eq("slug", slug)
+        .eq("is_active", true)
+        .single();
 
-    if (error || !data) {
+      if (error || !data) {
+        const fallback = DEFAULT_JOBS.find((j) => j.slug === slug);
+        return fallback || null;
+      }
+
+      return data as Job;
+    } catch (err) {
+      console.error(`Error fetching job by slug ${slug}:`, err);
       const fallback = DEFAULT_JOBS.find((j) => j.slug === slug);
       return fallback || null;
     }
+  },
+  ["job-by-slug-v1"],
+  { revalidate: 3600, tags: ["jobs"] }
+);
 
-    return data as Job;
-  } catch (err) {
-    console.error(`Error fetching job by slug ${slug}:`, err);
-    const fallback = DEFAULT_JOBS.find((j) => j.slug === slug);
-    return fallback || null;
+export const getJobBySlug = cache(async (slug: string): Promise<Job | null> => {
+  return getCachedJobBySlug(slug);
+});
+
+export async function getJobSlugs(): Promise<string[]> {
+  try {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("jobs")
+      .select("slug")
+      .eq("is_active", true);
+
+    if (error || !data) {
+      return DEFAULT_JOBS.map((j) => j.slug);
+    }
+
+    return data.map((j) => j.slug).filter(Boolean);
+  } catch {
+    return DEFAULT_JOBS.map((j) => j.slug);
   }
 }
